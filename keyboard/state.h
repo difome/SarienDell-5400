@@ -16,7 +16,8 @@ typedef struct {
 
 typedef struct {
     Press held[MaxHeld];
-    Tick prefixTime;
+    Tick prefixTime, nextExpiry, fastUntil;
+    Byte retry;
     Byte prefix, pause, functionFirst;
     Byte sent[KeyBytes], consumer[MediaBytes];
 } Keyboard;
@@ -126,10 +127,13 @@ static int publish(Keyboard *s,Submit send,void *arg)
     Byte keys[KeyBytes]={1}, media[MediaBytes]={2};
     unsigned i,n=3;
     Tick newest=0;
+    s->nextExpiry=0;
     int k,m;
     for (i=0;i<MaxHeld;i++) {
         const Press *p=&s->held[i];
         if (!p->physical) continue;
+        Tick due=p->last+(p->key>=0xe0 ? ModifierMs : p->media ? MediaMs : KeyMs);
+        if (!s->nextExpiry || due<s->nextExpiry) s->nextExpiry=due;
         if (p->media && p->last>=newest) {
             newest=p->last;
             media[1]=(Byte)p->media;
@@ -143,5 +147,21 @@ static int publish(Keyboard *s,Submit send,void *arg)
     }
     k=deliver(s->sent,keys,KeyBytes,send,arg);
     m=deliver(s->consumer,media,MediaBytes,send,arg);
-    return k && m;
+    s->retry=(Byte)(!k || !m);
+    return !s->retry;
+}
+
+/* No work on empty polls until a release is due. A pending prefix expires
+ * in receive() before another byte is decoded. Never delay a VHF retry. */
+enum { ActivePollMs=1, QuietPollMs=3, TailMs=300 };
+static int serviceDue(Keyboard *s,Tick now,Submit send,void *arg)
+{
+    if (!s->retry && (!s->nextExpiry || now<s->nextExpiry)) return 1;
+    expire(s,now);
+    return publish(s,send,arg);
+}
+
+static unsigned pollDelay(const Keyboard *s,Tick now)
+{
+    return (s->retry || s->nextExpiry || now<s->fastUntil)?ActivePollMs:QuietPollMs;
 }

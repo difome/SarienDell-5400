@@ -41,7 +41,30 @@ static void hardware_tests(void){
     assert(!hwp_request(0x04081027,0,1,&out));
     puts("PASS HWP range, autonomous request, EPP and AC checks");
 }
+static void cadence_tests(void){
+    unsigned b[8]={0};
+    assert(sample_ms(b,0,22,50,0,1)==100);
+    for(int j=0;j<8;j++)b[j]=7;
+    assert(sample_ms(b,0,22,55,0,1)==100);
+    b[0]=19;
+    assert(sample_ms(b,0,22,55,0,1)==50);
+    b[0]=28;
+    assert(sample_ms(b,0,22,55,0,1)==25);
+    for(int i=0;i<8;i++)b[i]=0;
+    for(int i=0;i<8;i++){
+        b[i]=35;
+        assert(sample_ms(b,0,22,55,0,1)==25);
+        b[i]=0;
+    }
+    assert(sample_ms(b,0,39,50,0,1)==25);
+    assert(sample_ms(b,0,22,68,0,1)==25);
+    assert(sample_ms(b,0,22,50,1024,1)==25);
+    assert(sample_ms(b,0,22,50,0,0)==25);
+    assert(sample_ms(b,1,16,55,0,1)==200);
+    puts("PASS AC idle, split load, single busy core, thermal, stale and battery intervals");
+}
 int main(void){
+    cadence_tests();
     adaptive_tests();
     hardware_tests();
     assert(valid_temp(0x88260008));

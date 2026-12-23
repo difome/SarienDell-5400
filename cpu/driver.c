@@ -185,11 +185,10 @@ static VOID worker(PVOID arg){
         next.code=1;
         __try {
             if(acquired || initialize()){
-                unsigned busy[8]={0},sum=0;
+                unsigned busy[8]={0};
                 next.enabled=__readmsr(0x770);
                 int status=observe(&next,busy);
                 if(status>=0){
-                    for(int i=0;i<8;i++)sum+=busy[i];
                     if(next.limit==22 && status && policy_ac(next.settings))
                         next.limit=adaptive_limit(&control,busy,(unsigned)next.temp,(unsigned)next.flags,22);
                     else RtlZeroMemory(&control,sizeof(control));
@@ -206,7 +205,8 @@ static VOID worker(PVOID arg){
                         next.code=0;
                         priorLimit=(unsigned)next.limit;
                     }else next.code=2;
-                    delay.QuadPart=next.settings[0]!=0?-2000000:((sum<40 && next.limit<=22)?-1000000:-250000);
+                    unsigned ms=sample_ms(busy,next.settings[0],next.limit,next.temp,next.flags,status);
+                    delay.QuadPart=-10000LL*ms;
                 }else next.code=4;
             }
         } __except(EXCEPTION_EXECUTE_HANDLER){next.code=3;}

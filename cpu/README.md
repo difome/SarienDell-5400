@@ -1,6 +1,8 @@
-# SarienCpu 0.1.0.2
+# SarienCpu
 
-Optional adaptive Intel Speed Shift driver for the Dell Latitude 5400 Chromebook (Sarien), i5-8265U, BIOS Google_Sarien.12200.222.0 and Windows 10 x64 build 19044. Tested on one laptop without a hypervisor.
+**0.1.0.3** uses 25, 50 or 100 ms sampling on AC. Concentrated load, active boost or thermal pressure selects 25 ms. Power changes still signal the worker. Battery sampling stays at 200 ms.
+
+Adaptive Intel Speed Shift driver for the Dell Latitude 5400 Chromebook (Sarien), i5-8265U, BIOS Google_Sarien.12200.222.0 and Windows 10 x64 build 19044. Tested on one laptop without a hypervisor.
 
 ## Install
 
@@ -8,22 +10,21 @@ Optional adaptive Intel Speed Shift driver for the Dell Latitude 5400 Chromebook
 2. Extract the entire setup ZIP. Save your work and connect AC power.
 3. Open `cpu` and run `Install.cmd`. Approve elevation. Restart if Windows requests it.
 
-The top-level installer skips this optional driver. Use `./install.ps1 -CheckOnly` in the CPU folder to check compatibility without installing. The package is test-signed. Setup verifies file hashes and removes temporary certificate trust. After certificate expiry, local signing requires network access.
+Included in full setup. Standalone installation uses the same hardware checks. Use `./install.ps1 -CheckOnly` in the CPU folder to check compatibility without installing. The package is test-signed. Setup verifies file hashes and removes temporary certificate trust. After certificate expiry, local signing requires network access.
 
 **HWP remains enabled until a hardware reset.** The driver requests automatic startup. It does not change firmware, package power limits or thermal protection. A full shutdown and power-on may be needed to return to the firmware defaults.
 
-## Adaptive policy 0.1.0.2
+## Adaptive policy 0.1.0.3
 
 The kernel worker reads APERF, MPERF and thermal status on the eight logical processors. It groups sibling pairs using the verified Sarien topology. With AC power and boost enabled the upper bound is 39 for one busy physical core, 38 for two and 22 for heavier loads. The driver reduces requests as the package heats up. Intel hardware selects the actual frequency. This custom policy differs from Linux intel_pstate and from the Windows inbox driver.
 
-| Installed load | Mean GHz | Peak GHz | Max temperature |
-| --- | ---: | ---: | ---: |
-| One thread | 2.41 | 3.76 | 78 C |
-| Two physical cores | 2.52 | 3.30 | 73 C |
-| Two threads on one core | 2.43 | 3.00 | 73 C |
-| All eight threads | 2.20 | 2.20 | 71 C |
+| AC load | Peak GHz | Max temperature |
+| --- | ---: | ---: |
+| One thread | 3.75 | 77 C |
+| Two physical cores | 3.40 | 71 C |
+| All eight threads | 2.20 | 69 C |
 
-Short tests on AC at about 99% utilization of the selected threads. Samples exclude the first 200 ms and last 50 ms of each phase. The requested ceilings are not guaranteed clocks. No thermal or PL1 status was sampled. Windows requested a restart to finish installation. The new image and running service were verified before reboot. Cold boot and DC are untested.
+Short tests on one laptop. The requested ceilings are not guaranteed clocks. No thermal or PL1 status was sampled. Windows requested a restart to finish installation. The new image and running service were verified before reboot. Cold boot and DC are untested.
 
 ## Build and test
 

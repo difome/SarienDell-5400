@@ -3,7 +3,7 @@ Signature="$WINDOWS NT$"
 Class=System
 ClassGuid={4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider=%ProviderName%
-DriverVer=12/23/2026,22.0.0.2
+DriverVer=12/24/2026,22.0.0.3
 CatalogFile=SarienI8042.cat
 PnpLockdown=1
 

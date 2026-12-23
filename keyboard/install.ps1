@@ -6,16 +6,16 @@ if ($PSVersionTable.PSEdition -ne 'Desktop' -or ![Environment]::Is64BitProcess) 
 }
 $root = Split-Path $PSScriptRoot
 if (Test-Path -LiteralPath "$PSScriptRoot\tools\sign.ps1") { $root = $PSScriptRoot }
-$source = "$PSScriptRoot\release\22.0.0.2-x64"
+$source = "$PSScriptRoot\release\22.0.0.3-x64"
 if ($FromBuild) { $source = "$root\build\keyboard\unsigned" }
 . "$root\tools\sign.ps1"
 . "$root\tools\cleanup.ps1"
 $name = 'SarienI8042'
-$infHash = 'B925BF8B0EE93E238D8559126CEA01610E590973B1317FD337D49972E1785D5D'
-$sysHash = '3E8BF0412847EADEDA1DECC5FB85CDFF2F4B07011606D72F10DE682510A7D3B3'
+$infHash = '464C3002188C8F6726E922A98DE1446B09511BA9C838926F3962AE0D8E5CA1C0'
+$sysHash = '36BB92AC991481F9E3644094268C3FD021DF4C40D32763A80A9992ADA5979B34'
 function Confirm-Files($Folder) {
     if ((Get-FileHash -LiteralPath "$Folder\$name.inf").Hash -ne $infHash) { throw 'Unexpected keyboard INF' }
-    if (!$FromBuild -and (Get-FileHash -LiteralPath "$Folder\$name.cat").Hash -ne 'F914228BBEAF9A313E50A23596EBC85F544850C55C8CCE730217942BB81AD13D') { throw 'Unexpected catalog' }
+    if (!$FromBuild -and (Get-FileHash -LiteralPath "$Folder\$name.cat").Hash -ne 'ABD1706BA531F435DE228BA9E87BB843E877A4C445E7192711409E6965A2A43A') { throw 'Unexpected catalog' }
     if (!$FromBuild -and (Get-FileHash -LiteralPath "$Folder\$name.sys").Hash -ne $sysHash) { throw 'Unexpected keyboard SYS' }
 }
 function Find-Root {
@@ -58,9 +58,9 @@ if ($found.Count) {
     }
     $old = Get-CimInstance Win32_PnPSignedDriver | Where-Object DeviceID -eq $device.InstanceId
     Write-Host "Existing keyboard $($old.DriverVersion) $($old.InfName)"
-    if ($old.DriverVersion -notin '21.59.40.755','22.0.0.1','22.0.0.2' -or $old.InfName -notmatch '^oem\d+\.inf$') { throw 'Unknown base version' }
+    if ($old.DriverVersion -notin '21.59.40.755','22.0.0.1','22.0.0.2','22.0.0.3' -or $old.InfName -notmatch '^oem\d+\.inf$') { throw 'Unknown base version' }
 } else { Write-Host 'Fresh keyboard root required' }
-$current = $old -and $old.DriverVersion -eq '22.0.0.2'
+$current = $old -and $old.DriverVersion -eq '22.0.0.3'
 if ($current -and ($CheckOnly -or ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))) {
     Write-Host 'Already installed'
     Update-SarienStore $name 'Root\SarienI8042Vhf' "$source\$name.inf" $CheckOnly.IsPresent
@@ -99,7 +99,7 @@ try {
     if (!$FromBuild) {
         Copy-Item -LiteralPath "$source\$name.cat" -Destination $pkg
         $signer = (Get-AuthenticodeSignature -LiteralPath "$pkg\$name.sys").SignerCertificate
-        if ($signer.Thumbprint -ne 'C0AFF16E2127C8B29AD8DC7DD0E35F0FD48EA93B') { throw 'Unexpected signer' }
+        if ($signer.Thumbprint -ne '683E4DB5ABD722D6FB2430704AA1CB0B26DC669F') { throw 'Unexpected signer' }
     }
     Confirm-Files $pkg
     if ($FromBuild -or (Get-Date) -ge $signer.NotAfter -or (Get-Date) -lt $signer.NotBefore) {

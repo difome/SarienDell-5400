@@ -1,6 +1,6 @@
 # Dell Latitude 5400 Chromebook (Sarien)
 
-![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.3.0](https://img.shields.io/badge/Release-1.3.0-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.3.0)
+![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.4.0](https://img.shields.io/badge/Release-1.4.0-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.4.0)
 
 > [!IMPORTANT]
 > **The custom Sarien drivers only work with Windows Test Mode enabled.** Keep it on after installation. The Intel packages use their own vendor signatures.
@@ -12,13 +12,13 @@
 
 The [Chromium device list](https://new.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/) calls this model **Dell Latitude 5400 Chromebook Enterprise**. A personal Chromebook can match even if its label just says Chromebook. Setup checks the hardware and BIOS. It does not require enterprise enrollment.
 
-Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. The keyboard installer also requires Windows 10 x64 build **19044**.
+Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. Use Windows 10 x64 build **19044**. Full setup targets the **i5-8265U** with 4 cores and 8 threads, without a hypervisor.
 
-## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.3.0/SarienDell-5400-Setup-x64.zip)
+## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.0/SarienDell-5400-Setup-x64.zip)
 
 ### First installation on clean Windows
 
-1. Save your work and have a spare USB keyboard and mouse available. Test Mode allows Windows to load test-signed kernel drivers. Use trusted packages only. If BitLocker is enabled, have the recovery key available before changing boot settings.
+1. Connect AC power, save your work and have a spare USB keyboard and mouse available. Test Mode allows Windows to load test-signed kernel drivers. Use trusted packages only. If BitLocker is enabled, have the recovery key available before changing boot settings.
 2. Search for **Command Prompt**, choose **Run as administrator** and run the following command.
 
    ```cmd
@@ -27,14 +27,17 @@ Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Del
 
 3. **Restart Windows.** In an administrator Command Prompt, run `bcdedit.exe /enum {current}` and check that `testsigning` is enabled. The installer checks the current boot session.
 4. Extract the entire setup ZIP, double-click **Install.cmd** and approve elevation. Setup selects matching hardware and downloads Intel packages from Microsoft. No Store app or manual CAB extraction needed.
+5. Restart if requested, sign in and run setup again if a component was pending. Test the keyboard, scrolling, brightness, battery and lid before relying on the laptop.
+
+**Full setup includes [SarienCpu](cpu/) and [SarienLid](lid/).** Speed Shift starts automatically and stays enabled until a hardware reset. Closing the lid keeps Windows awake on AC and battery. After sign-in the display turns off on close and back on when opened. External displays can also go dark. Shut down before putting the laptop in a bag. The screen idle timeout remains your choice.
+
+For individual components, run the Install.cmd in their folder instead.
 
 To leave Test Mode, first replace or remove the test-signed drivers and verify that you have working input. Then run `bcdedit.exe /set {current} testsigning off` as administrator and restart. [Microsoft’s Test Mode guide](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/the-testsigning-boot-configuration-option)
 
-**Optional CPU driver** On the i5-8265U only, read the [SarienCpu guide](cpu/) before running `cpu\Install.cmd` on AC power. The main installer leaves CPU policy unchanged. Speed Shift stays enabled until a hardware reset. Windows Test Mode must stay on.
+**Prepare Intel downloads** Run `Prepare-Offline.cmd` on a connected Windows x64 PC. Transfer the whole extracted folder and run `Install.cmd` on Sarien.
 
-**Offline** Run `Prepare-Offline.cmd` on a connected Windows x64 PC. Transfer the whole extracted folder and run `Install.cmd` on Sarien.
-
-**Updates** Setup skips matching running drivers. After verifying the replacement it exports older unused Sarien packages to `%ProgramFiles%\SarienBackup-*` and asks Windows to remove them without force. Keep the backup for rollback. Intel, Windows and unrelated packages are outside this cleanup.
+**Updates** Setup checks installed versions. It refreshes display tasks and reapplies lid settings. Keyboard upgrades require a USB keyboard and explicit replacement. After verifying the replacement it exports older unused Sarien packages to `%ProgramFiles%\SarienBackup-*` and asks Windows to remove them without force. Keep the backup for rollback. Intel, Windows and unrelated packages are outside this cleanup.
 
 **Development** All custom Sarien drivers and installers were developed with AI assistance from OpenAI Codex, using Linux drivers, Windows documentation and hands-on testing. [Sources, design decisions and history](SOURCES.md) · [55 upstream Linux references](LINUX-SOURCES.tsv)
 
@@ -42,10 +45,11 @@ To leave Test Mode, first replace or remove the test-signed drivers and verify t
 
 | Driver | Version | Verified on this laptop |
 | --- | --- | --- |
-| [Adaptive CPU policy](cpu/) | 0.1.0.2 | AC peaks of 3.76 GHz on one core and 3.30 GHz on two, 2.20 GHz under full load |
-| [Keyboard](keyboard/) | 22.0.0.2 | Typing, key release and both F5 modes |
+| [Adaptive CPU policy](cpu/) | 0.1.0.3 | AC peaks of 3.75 GHz on one core and 3.40 GHz on two, 2.20 GHz under full load |
+| [Keyboard](keyboard/) | 22.0.0.3 | Typing, key release and both F5 modes |
 | [Precision Touchpad](touchpad/) | 0.1.0.4 | Pointer speed, scrolling and both buttons |
-| [Battery](battery/) | 0.3.0.4 | Charge level and AC/DC transitions |
+| [Battery](battery/) | 0.3.0.5 | Charge level on AC |
+| [Lid switch](lid/) | 0.1.0.2 | Screen off and back on after sign-in on AC |
 | [Display brightness](brightness/) | 0.1.0.4 | Windows slider from 20 to 100% |
 | [Intel UHD 620](intel/) | 31.0.101.2140 | Active display driver |
 | [Intel Graphics Command Center](intel/) | 1.100.5688.0 | Dynamic Refresh Rate Switching off prevents power-change flicker |
@@ -54,7 +58,7 @@ To leave Test Mode, first replace or remove the test-signed drivers and verify t
 
 **Keyboard** Run `keyboard\Functions.cmd` for F1–F12 first or `keyboard\Actions.cmd` for brightness and volume first. Fn selects the other layer. Fresh installs include the keyboard base. Existing 21.59.40.755 installations keep their base and [SarienKeys](keys/) 0.1.0.0. See [keyboard upgrade instructions](keyboard/) for switching modes on those systems.
 
-Each driver folder has its own installer. Preview with `./install.ps1 -CheckOnly`. Experimental drivers can cause crashes. Clean installation and keyboard reboot persistence are untested. Setup leaves boot settings alone, removes temporary signing trust and never reboots. Expired signatures or custom builds require NuGet access. See project folders for build and rollback instructions.
+Each driver folder has its own installer. Preview with `./install.ps1 -CheckOnly`. Experimental drivers can cause crashes. A clean installation and cold boot of this combined release remain untested. Setup leaves boot settings alone, removes temporary signing trust and never reboots. Expired signatures or custom builds require NuGet access. See project folders for build and rollback instructions.
 
 ## Windows 10 screenshots
 

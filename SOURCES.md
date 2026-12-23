@@ -46,6 +46,10 @@ The [Intel manifest](intel/packages.json) records the hardware IDs, Microsoft Up
 
 [SarienCpu](cpu/) uses [Intel HWP](https://docs.kernel.org/6.12/admin-guide/pm/intel_pstate.html) and [Windows power notifications](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-poregisterpowersettingcallback). The Linux [intel_pstate.c](https://github.com/gregkh/linux/blob/v6.12.113/drivers/cpufreq/intel_pstate.c) reference informed the choice of hardware-managed performance. Sarien-specific thresholds were tested on AC power on one laptop.
 
+## Lid switch
+
+The stock ACPI lid produced no change notifications on the test Sarien. A read-only EC0 check confirmed the P1LC bit follows the physical switch. The [driver](lid/lid.c) and [state tests](lid/test.c) cover sensor reporting. The [display helper](lid/display.c) checks the current position on each System event because the Windows button report alone did not reliably turn the screen back on. The owner verified both directions on AC.
+
 ## Project history
 
 [Touchpad source](https://github.com/difome/SarienDell-5400/commit/ece88b8816640c3b3352716a4ba3d21543f006a1) → [tested package](https://github.com/difome/SarienDell-5400/commit/79234c81f8190e775b7b5974a23f32a5e0d9ccbd) → [power probe](https://github.com/difome/SarienDell-5400/commit/a781c5ee769d4cd1f30a90af4fa738f1f2a1d65b) → [battery](https://github.com/difome/SarienDell-5400/commit/260a4091d75a8cd1e396da279eae4f60d931e1d8) → [brightness probe](https://github.com/difome/SarienDell-5400/commit/87b320ffaaed5cdb49b86329f5d7baf8ed3346e1) → [panel](https://github.com/difome/SarienDell-5400/commit/5586de343e48994a22f57f5ca14ea8d8f5ecd87f) → [legacy keys](https://github.com/difome/SarienDell-5400/commit/6dc65d83dd7afcce3ea97e7340408b220470c793) → [installers](https://github.com/difome/SarienDell-5400/commit/b7ff7cae603b711c260d84d5f78c2ed49b8d4018) → [offline preparation](https://github.com/difome/SarienDell-5400/commit/a950c7d8734018c6812d6ed43a15f384973fe6d0) → [keyboard](https://github.com/difome/SarienDell-5400/commit/b72a1d08cd15f6f03462d4f1e42b84a011d4857e).

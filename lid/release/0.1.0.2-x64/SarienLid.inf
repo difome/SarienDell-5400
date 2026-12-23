@@ -1,0 +1,52 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=System
+ClassGuid={4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider=%ProviderName%
+DriverVer=12/24/2026,0.1.0.2
+CatalogFile=SarienLid.cat
+PnpLockdown=1
+
+[DestinationDirs]
+DefaultDestDir=13
+
+[SourceDisksNames]
+1=%DiskName%,,,
+
+[SourceDisksFiles]
+SarienLid.sys=1
+
+[Manufacturer]
+%ProviderName%=Standard,NTamd64.10.0...19041
+
+[Standard.NTamd64.10.0...19041]
+%DeviceDesc%=SarienLid_Install,Root\SarienLid
+
+[SarienLid_Install.NT]
+CopyFiles=DriverCopyFiles
+
+[DriverCopyFiles]
+SarienLid.sys
+
+[SarienLid_Install.NT.Services]
+AddService=SarienLid,0x00000002,SarienLid_Service
+
+[SarienLid_Service]
+DisplayName=%ServiceDesc%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%13%\SarienLid.sys
+
+[SarienLid_Install.NT.Wdf]
+KmdfService=SarienLid,SarienLid_Wdf
+
+[SarienLid_Wdf]
+KmdfLibraryVersion=1.31
+
+[Strings]
+ProviderName="Sarien Drivers Project"
+DiskName="Sarien lid Driver Installation Disk"
+DeviceDesc="Sarien ACPI lid sensor"
+ServiceDesc="Sarien lid switch"
+

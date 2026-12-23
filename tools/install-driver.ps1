@@ -150,7 +150,10 @@ function Install-Package($Item) {
         if (!$active) { throw 'Package staged, but expected driver is not active. Check Device Manager.' }
     }
     if ($id -eq 'brightness') {
-        & "$homeDir\configure.ps1" | Out-Host
+        & "$homeDir\setup-startup.ps1" | Out-Host
+        $modulePath = $env:PSModulePath
+        try { & "$env:ProgramFiles\SarienPanel\start-panel.ps1" | Out-Host }
+        finally { $env:PSModulePath = $modulePath }
         if (!(Get-CimInstance -Namespace root/wmi WmiMonitorBrightness | Where-Object { $_.Active -and $_.InstanceName -like "$device*" })) {
             throw 'Monitor started without a brightness interface'
         }

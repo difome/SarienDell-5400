@@ -20,7 +20,55 @@ static int submit(void *arg,Byte *data,unsigned n) {
 static void extended(Keyboard *s,Byte b,Tick t) {
     receive(s,0xe0,t);receive(s,b,t+1);
 }
+static void adaptive(void) {
+    Keyboard k={0};
+    Sink sink={0};
+    unsigned polls=0;
+    for (Tick t=0;t<60000;t+=pollDelay(&k,t)) {
+        assert(serviceDue(&k,t,submit,&sink));
+        ++polls;
+    }
+    assert(polls==20000 && !k.sent[0] && !k.consumer[0]);
+    k.fastUntil=60300;
+    receive(&k,0x1e,60000);
+    assert(publish(&k,submit,&sink) && sink.keys[3]==4);
+    assert(k.nextExpiry==61500 && pollDelay(&k,60400)==1);
+    receive(&k,0x1e,60900);
+    assert(publish(&k,submit,&sink) && k.nextExpiry==62400);
+    assert(serviceDue(&k,61500,submit,&sink) && sink.keys[3]==4);
+    sink.fail=1;
+    assert(!serviceDue(&k,62400,submit,&sink));
+    assert(pollDelay(&k,62400)==1 && k.retry);
+    sink.fail=0;
+    assert(serviceDue(&k,62401,submit,&sink) && !sink.keys[3]);
+    assert(pollDelay(&k,62401)==3);
+    k.fastUntil=63300;
+    receive(&k,0x2a,63000);
+    receive(&k,0x30,63002);
+    assert(publish(&k,submit,&sink) && k.nextExpiry==64502);
+    assert(serviceDue(&k,64502,submit,&sink) && !sink.keys[3] && sink.keys[1]==2);
+    assert(k.nextExpiry==93000 && pollDelay(&k,64502)==1);
+    assert(serviceDue(&k,93000,submit,&sink) && !sink.keys[1]);
+    extended(&k,0x15,94000);
+    assert(publish(&k,submit,&sink) && k.nextExpiry==95501);
+    assert(serviceDue(&k,95501,submit,&sink) && !sink.media[1]);
+    k.fastUntil=96300;
+    receive(&k,0xe0,96000);
+    assert(pollDelay(&k,96299)==1 && pollDelay(&k,96300)==3);
+    receive(&k,0x1d,96303);
+    assert(down(&k,0x1d));
+    clearKeys(&k);
+    for (unsigned i=0;i<10000;i++) {
+        Tick t=97000+4*i;
+        receive(&k,0x1e,t);
+        assert(publish(&k,submit,&sink) && sink.keys[3]==4);
+        receive(&k,0x9e,t);
+        assert(publish(&k,submit,&sink) && !sink.keys[3] && !k.nextExpiry);
+    }
+    puts("PASS 60s synthetic idle: 20000 polls, 0 reports; expiry, failed release, 10000 taps");
+}
 int main(void) {
+    adaptive();
     Keyboard k={0};
     Sink sink={0};
     unsigned i,j;

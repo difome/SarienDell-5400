@@ -1,12 +1,14 @@
 /* Sarien single-pack Battery Class 1.1 miniclass. All AML access is
    serialized at PASSIVE_LEVEL, outside class callbacks and locks. */
 #include "acpi.h"
+#include "sampling.h"
 #include <batclass.h>
 #include <wmistr.h>
 #include <wmilib.h>
 
 typedef struct {
     Firmware fw;
+    PackCache cache;
     WDFTIMER timer;
     WDFWAITLOCK gate;
     KSPIN_LOCK lock;
@@ -40,23 +42,17 @@ WMI_QUERY_DATABLOCK_CALLBACK WmiQuery;
 static UNICODE_STRING registryPath;
 static WCHAR pathStorage[512];
 
-static int ReadPack(Firmware *fw,Sample *result)
+static int Fetch(void *context,enum Field field,Word *value)
 {
-    Word v[FieldCount]={0};
-    for (unsigned i=0;i<FieldCount;i++) {
-        ULONG value;
-        if (ReadField(fw,(enum Field)i,&value)!=STATUS_SUCCESS) {
-            if (i==BSSL || i==BSDL) continue;
-            return -1;
-        }
-        v[i]=value;
-        if (i==P3B2 && (!v[BTEX] || v[P3B2])) return decode_sample(v,result);
-    }
-    /* Reject a torn sample during a plug/unplug or pack change. */
-    ULONG again;
-    if (ReadField(fw,BTEX,&again)!=STATUS_SUCCESS || again!=v[BTEX] ||
-        ReadField(fw,ACEX,&again)!=STATUS_SUCCESS || again!=v[ACEX]) return -1;
-    return decode_sample(v,result);
+    ULONG raw=0;
+    if (ReadField((Firmware *)context,field,&raw)!=STATUS_SUCCESS) return 0;
+    *value=raw;
+    return 1;
+}
+
+static int ReadPack(Pack *p,Sample *result)
+{
+    return sample_pack(&p->cache,KeQueryInterruptTime()/10000,Fetch,&p->fw,result);
 }
 
 #include "callbacks.h"
@@ -66,7 +62,7 @@ VOID Poll(WDFTIMER timer)
     Pack *p=GetPack((WDFDEVICE)WdfTimerGetParentObject(timer));
     if (!InterlockedCompareExchange(&p->running,0,0)) return;
     Sample next={0};
-    int ok=ReadPack(&p->fw,&next);
+    int ok=ReadPack(p,&next);
     if (Update(p,ok,&next) && p->port) (void)BatteryClassStatusNotify(p->port);
     if (InterlockedCompareExchange(&p->running,0,0))
         WdfTimerStart(timer,WDF_REL_TIMEOUT_IN_MS(ok<0?10000:3000));
@@ -77,6 +73,7 @@ NTSTATUS SuspendPoll(WDFDEVICE device)
     Pack *p=GetPack(device);
     InterlockedExchange(&p->running,0);
     WdfTimerStop(p->timer,TRUE);
+    p->cache.valid=0;
     Disconnect(&p->fw);
     return STATUS_SUCCESS;
 }
@@ -177,7 +174,7 @@ NTSTATUS Initialize(WDFDEVICE device)
     NTSTATUS st=Connect(device,&p->fw);
     if (!NT_SUCCESS(st)) return st;
     Sample initial={0};
-    if (ReadPack(&p->fw,&initial)!=1) {
+    if (ReadPack(p,&initial)!=1) {
         Disconnect(&p->fw);
         return STATUS_DEVICE_NOT_READY;
     }

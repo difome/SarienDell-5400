@@ -17,7 +17,7 @@ def archive(name, paths):
         for dest, src in sorted(paths.items()):
             data = (ROOT / src).read_bytes()
             if src == "SOURCES.md":
-                base = b"https://github.com/difome/SarienDell-5400/blob/setup-v1.3.0/"
+                base = b"https://github.com/difome/SarienDell-5400/blob/setup-v1.4.0/"
                 data = re.sub(rb"\]\(([\w./-]+\.(?:h|c|py|inf))\)",
                               lambda m: b"](" + base + m[1] + b")", data)
             if src.endswith((".md", ".py", ".json")):
@@ -38,7 +38,7 @@ for shot in ("touchpad", "display", "power"):
 all_files.update(screens)
 for item in json.loads((ROOT / "tools/packages.json").read_text()):
     project, version, name = (item[k] for k in ("project", "version", "name"))
-    extra = {"brightness": ["configure.ps1", "check.ps1"]}
+    extra = {"brightness": ["configure.ps1", "setup-startup.ps1", "start-panel.ps1", "check.ps1"]}
     single = {p: p for p in common}
     for p in launch + extra.get(project, []):
         single[p] = f"{project}/{p}"
@@ -55,7 +55,7 @@ keyboard = {p: p for p in ("tools/sign.ps1", "tools/cleanup.ps1")}
 for p in launch + ["Actions.cmd", "Functions.cmd", "mode.ps1", "RootDevice.cs"]:
     keyboard[p] = "keyboard/" + p
 for p in ["SarienI8042.inf", "SarienI8042.sys", "sarieni8042.cat"]:
-    path = "release/22.0.0.2-x64/" + p
+    path = "release/22.0.0.3-x64/" + p
     keyboard[path] = "keyboard/" + path
     if hashlib.sha256((ROOT / keyboard[path]).read_bytes()).hexdigest().upper() not in (
             ROOT / "keyboard/install.ps1").read_text():
@@ -64,9 +64,17 @@ all_files.update({p: p for p in keyboard.values()})
 for p in launch + ["Stress.cmd", "Stress.ps1", "check.py"]:
     all_files["cpu/" + p] = "cpu/" + p
 for file in ("SarienCpu.inf", "SarienCpu.sys", "sariencpu.cat"):
-    path = "cpu/release/0.1.0.2-x64/" + file
+    path = "cpu/release/0.1.0.3-x64/" + file
     digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest().upper()
     if digest not in (ROOT / "cpu/install.ps1").read_text():
+        raise ValueError(path)
+    all_files[path] = path
+for file in launch + ["RootDevice.cs", "register-task.ps1"]:
+    all_files["lid/" + file] = "lid/" + file
+for file in ("SarienLid.inf", "SarienLid.sys", "sarienlid.cat", "Display.exe", "LidSystem.dll"):
+    path = "lid/release/0.1.0.2-x64/" + file
+    digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest().upper()
+    if digest not in (ROOT / "lid/install.ps1").read_text():
         raise ValueError(path)
     all_files[path] = path
 archive("SarienDell-5400-Setup-x64", all_files)

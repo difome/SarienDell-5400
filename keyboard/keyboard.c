@@ -177,6 +177,10 @@ static int sendReport(void *arg, Byte *bytes, unsigned length)
 static void stopController(PDEVICE_CONTEXT ctx)
 {
     if (!ctx->owner) return;
+    KIRQL old;
+    KeAcquireSpinLock(&ctx->armLock,&old);
+    ctx->polling=FALSE;
+    KeReleaseSpinLock(&ctx->armLock,old);
     WdfTimerStop(ctx->PollTimer, TRUE);
     clearKeys(&ctx->keys);
     (void)publish(&ctx->keys, sendReport, ctx);
@@ -206,7 +210,9 @@ SarienEvtDeviceD0Entry(WDFDEVICE device, WDF_POWER_DEVICE_STATE previous)
         !SarienSendKeyboardCommand(AT_KEYBOARD_ENABLE_SCANNING) ||
         !SarienSendKeyboardCommand(AT_KEYBOARD_SET_TYPEMATIC) ||
         !SarienSendKeyboardCommand(0)) goto failed;
-    WdfTimerStart(ctx->PollTimer,WDF_REL_TIMEOUT_IN_MS(1));
+    ctx->keys.fastUntil=KeQueryInterruptTime()/10000+TailMs;
+    ctx->polling=TRUE;
+    WdfTimerStart(ctx->PollTimer,WDF_REL_TIMEOUT_IN_MS(ActivePollMs));
     return STATUS_SUCCESS;
 failed:
     stopController(ctx);
@@ -227,19 +233,25 @@ SarienEvtPollTimer(WDFTIMER timer)
     PDEVICE_CONTEXT ctx = SarienGetContext(WdfTimerGetParentObject(timer));
     unsigned count;
     Tick now = KeQueryInterruptTime()/10000;
-    ctx->keys.functionFirst=(Byte)InterlockedCompareExchange(&ctx->mode,0,0);
-    expire(&ctx->keys,now);
-    (void)publish(&ctx->keys,sendReport,ctx);
+    (void)serviceDue(&ctx->keys,now,sendReport,ctx);
     for (count=0;count<64;count++) {
         UCHAR status = READ_PORT_UCHAR((PUCHAR)(ULONG_PTR)I8042_STATUS_PORT);
         UCHAR b;
         if (!(status & I8042_STATUS_OUTPUT_FULL)) break;
         b = READ_PORT_UCHAR((PUCHAR)(ULONG_PTR)I8042_DATA_PORT);
         if (status & I8042_STATUS_AUX_DATA) continue;
+        ctx->keys.fastUntil=now+TailMs;
+        ctx->keys.functionFirst=(Byte)InterlockedCompareExchange(&ctx->mode,0,0);
         if (status & 0xc0) clearKeys(&ctx->keys); /* parity or timeout */
         else receive(&ctx->keys,b,now);
         if (!publish(&ctx->keys,sendReport,ctx)) break;
     }
+    /* Serialize the final rearm against D0 exit. Stop waits outside the lock. */
+    unsigned delay=pollDelay(&ctx->keys,now);
+    KIRQL old;
+    KeAcquireSpinLock(&ctx->armLock,&old);
+    if (ctx->polling) WdfTimerStart(timer,WDF_REL_TIMEOUT_IN_MS(delay));
+    KeReleaseSpinLock(&ctx->armLock,old);
 }
 
 VOID
@@ -282,6 +294,7 @@ SarienEvtDeviceAdd(_In_ WDFDRIVER driver, _Inout_ PWDFDEVICE_INIT deviceInit)
 
     context = SarienGetContext(device);
     RtlZeroMemory(context, sizeof(*context));
+    KeInitializeSpinLock(&context->armLock);
     if (NT_SUCCESS(WdfDriverOpenParametersRegistryKey(driver,KEY_QUERY_VALUE,
                    WDF_NO_OBJECT_ATTRIBUTES,&parameters))) {
         if (NT_SUCCESS(WdfRegistryQueryULong(parameters,&setting,&first)) && first==1)
@@ -300,7 +313,7 @@ SarienEvtDeviceAdd(_In_ WDFDRIVER driver, _Inout_ PWDFDEVICE_INIT deviceInit)
     status = VhfCreate(&vhfConfig, &context->VhfHandle);
     if (!NT_SUCCESS(status)) return status;
 
-    WDF_TIMER_CONFIG_INIT_PERIODIC(&timerConfig, SarienEvtPollTimer, 1);
+    WDF_TIMER_CONFIG_INIT(&timerConfig, SarienEvtPollTimer);
     timerConfig.UseHighResolutionTimer = WdfTrue;
     timerConfig.AutomaticSerialization = FALSE;
     WDF_OBJECT_ATTRIBUTES_INIT(&timerAttributes);

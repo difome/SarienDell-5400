@@ -9,7 +9,7 @@ if ($Mode -ne 'Status' -and !([Security.Principal.WindowsPrincipal][Security.Pri
     return
 }
 $dev=@(Get-PnpDevice -PresentOnly | Where-Object { $_.Status -eq 'OK' -and $_.HardwareID -contains 'HID\VID_18D1&PID_5023&Col03' })
-if ($dev.Count -ne 1) { throw 'Expected one SarienI8042 22.0.0.2 settings interface' }
+if ($dev.Count -ne 1) { throw 'Expected one SarienI8042 22.0.0.3 settings interface' }
 if (!('Sarien.TopRow' -as [type])) {
 Add-Type -TypeDefinition @'
 using System;

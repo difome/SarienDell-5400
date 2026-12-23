@@ -2,8 +2,47 @@
 #include <assert.h>
 #include <stdio.h>
 
+#include "../sampling.h"
+typedef struct { Word v[FieldCount]; int calls,fail,torn; } Fake;
+static int fetch(void *ctx,enum Field field,Word *value){
+    Fake *f=ctx;
+    ++f->calls;
+    if ((int)field==f->fail) return 0;
+    *value=f->v[field];
+    if (f->torn && field==ACEX && f->calls>1) *value^=1;
+    return 1;
+}
+static void cache_tests(void){
+    Fake f={{1,1,0,0,0,12000,3000,3000,4000,11000,42,99,1},0,-1,0};
+    PackCache c={0};
+    Sample s;
+    for(unsigned i=0;i<20;i++){
+        f.v[BCVL]=12000+i;
+        assert(sample_pack(&c,3000*i,fetch,&f,&s)==1);
+        assert(s.voltage==12000+i && s.full==33000);
+    }
+    assert(f.calls==210);
+    f.v[BSSL]=77; f.v[BSFL]=3100;
+    assert(sample_pack(&c,60000-1,fetch,&f,&s)==1 && s.serial==77 && s.full==34100);
+    f.v[ACEX]=0; f.v[BCST]=1; f.v[BCCL]=65536-300;
+    assert(sample_pack(&c,62000,fetch,&f,&s)==1 && s.state==Draining && !c.valid);
+    f.v[ACEX]=1; f.v[BCST]=2; f.v[BCCL]=300;
+    assert(sample_pack(&c,65000,fetch,&f,&s)==1 && s.state==(Online|Charging) && !c.valid);
+    f.v[BCST]=f.v[BCCL]=0;
+    assert(sample_pack(&c,68000,fetch,&f,&s)==1 && c.valid);
+    f.calls=0; f.torn=1;
+    assert(sample_pack(&c,71000,fetch,&f,&s)==-1 && !c.valid);
+    f.torn=0; f.fail=BSFL;
+    assert(sample_pack(&c,74000,fetch,&f,&s)==-1 && !c.valid);
+    f.fail=-1;
+    assert(sample_pack(&c,77000,fetch,&f,&s)==1 && c.valid);
+    f.v[BTEX]=0;
+    assert(sample_pack(&c,80000,fetch,&f,&s)==0 && !c.valid);
+    puts("PASS steady AC 210 vs 300 field reads/min, voltage, ID, AC/DC, torn data, removal");
+}
 int main(void)
 {
+    cache_tests();
     /* Synthetic vectors, not a captured pack. */
     Word v[FieldCount]={1,1,0,0,0,12000,3000,3000,4000,11000,42};
     Sample s;

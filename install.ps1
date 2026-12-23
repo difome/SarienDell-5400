@@ -46,6 +46,10 @@ if ($admin -or $CheckOnly) {
     try {
         & "$PSScriptRoot\tools\install-driver.ps1" -Project all -CheckOnly:$CheckOnly -FromBuild:$FromBuild -Resign:$Resign
     } catch { $errorsFound += "Sarien drivers. $_" }
+    foreach ($component in 'lid','cpu') {
+        try { & "$PSScriptRoot\$component\install.ps1" -CheckOnly:$CheckOnly }
+        catch { $errorsFound += "$component setup. $_" }
+    }
 } elseif (!$Machine) {
     $argsLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Machine ' + ($options -join ' ')
     $child = Start-Process -FilePath $win -ArgumentList $argsLine -Verb RunAs -Wait -PassThru

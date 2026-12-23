@@ -2,11 +2,11 @@
 param([switch]$CheckOnly)
 $ErrorActionPreference='Stop'
 $name='SarienCpu'
-$source=Join-Path $PSScriptRoot 'release\0.1.0.2-x64'
+$source=Join-Path $PSScriptRoot 'release\0.1.0.3-x64'
 $hashes=@{
-    sys='F5985AF212488FB1B69122C3AF15201DE566AA73A9E66BDFA59E2B66DA4B7827'
-    inf='2940CCB849E09AB71F702767502323194B10BE0FB311AEFE22094B2E639229B9'
-    cat='782AB9CD3AB935E1A6825EF7270AE7E5FD0664D150AF865C7C6ABE4ABB95F797'
+    sys='11237FF30CCACA5D9B5267C1ACD39D35D7D32334E36F7B63E52BCA6B96E46F74'
+    inf='CAFAA1A3FB61ED3E49F1223CBB1D815E94D6693E3B160D1AAB10956F420356D2'
+    cat='1E4667F264BB602DBFD498FD86F57F6FEBEFF305E930E2F9AE8D81E511D734A9'
 }
 $pc=Get-CimInstance Win32_ComputerSystem
 $cpu=Get-CimInstance Win32_Processor
@@ -26,19 +26,24 @@ foreach($ext in $hashes.Keys) {
 $drv=Get-CimInstance Win32_SystemDriver -Filter "Name='SarienCpu'"
 if($drv){
     $existing=Join-Path (Split-Path $drv.PathName) 'SarienCpu.inf'
-    if(!(Test-Path $existing) -or (Get-FileHash $existing).Hash -ne $hashes.inf){
+    $installed=(Get-FileHash -LiteralPath $existing).Hash
+    if($installed -eq '2940CCB849E09AB71F702767502323194B10BE0FB311AEFE22094B2E639229B9'){
+        Write-Host 'Upgrading SarienCpu 0.1.0.2'
+    } elseif($installed -ne $hashes.inf){
         throw 'A different SarienCpu package is installed. Review the rollback instructions before changing it.'
     }
-    Write-Host "SarienCpu 0.1.0.2 already installed. State $($drv.State), startup $($drv.StartMode)."
-    return
+    if($installed -eq $hashes.inf){
+        Write-Host "SarienCpu 0.1.0.3 already installed. State $($drv.State), startup $($drv.StartMode)."
+        return
+    }
 }
 $cert=(Get-AuthenticodeSignature -LiteralPath "$source\$name.sys").SignerCertificate
-if(!$cert -or $cert.Thumbprint -ne '976B3F75208C69C2AD1E238BD292D0E37EAB5886' -or
+if(!$cert -or $cert.Thumbprint -ne 'A70C3C35A7BA3CEBD036321E996767583175372B' -or
     (Get-AuthenticodeSignature -LiteralPath "$source\$name.cat").SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
     throw 'Unexpected package signer'
 }
 $fresh=$cert.NotAfter -le (Get-Date) -or $cert.NotBefore -gt (Get-Date)
-Write-Host "SarienCpu 0.1.0.2. Automatic startup. HWP remains enabled until hardware reset. Local signing required: $fresh"
+Write-Host "SarienCpu 0.1.0.3. Automatic startup. HWP remains enabled until hardware reset. Local signing required: $fresh"
 if($CheckOnly){return}
 if(!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
     $result=Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "'+$PSCommandPath+'"') -Verb RunAs -Wait -PassThru
@@ -60,8 +65,20 @@ if($fresh){
     $verify="$work\x64\signtool.exe"
 }
 $public=[Security.Cryptography.X509Certificates.X509Certificate2]::new($cert.RawData)
+$restart = $drv -and $drv.State -eq 'Running'
+if($drv){
+    $backup=New-Item -ItemType Directory -Path "$env:ProgramFiles\SarienCpuBackup-$([guid]::NewGuid())"
+    Copy-Item -LiteralPath $existing,$drv.PathName,(Join-Path (Split-Path $existing) 'sariencpu.cat') -Destination $backup.FullName
+    Write-Host "Previous package saved in $backup"
+}
 Add-TestPackage $name $package $public $verify
-& "$env:SystemRoot\System32\pnputil.exe" /add-driver "$package\$name.inf" /install
-if($LASTEXITCODE -eq 3010){Write-Warning 'Restart Windows to finish CPU installation.';return}
-if($LASTEXITCODE){throw "CPU installation failed ($LASTEXITCODE)"}
+try {
+    if($restart){ Stop-Service SarienCpu -ErrorAction Stop }
+    & "$env:SystemRoot\System32\pnputil.exe" /add-driver "$package\$name.inf" /install
+    $installCode=$LASTEXITCODE
+} finally {
+    if($restart -and (Get-Service SarienCpu).Status -eq 'Stopped'){Start-Service SarienCpu}
+}
+if($installCode -eq 3010){Write-Warning 'Restart Windows to finish CPU installation.';return}
+if($installCode){throw "CPU installation failed ($installCode)"}
 Write-Host 'Restart Windows when ready and check SarienCpu as described in cpu\README.md.'

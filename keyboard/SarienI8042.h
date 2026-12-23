@@ -28,6 +28,8 @@
 typedef struct _DEVICE_CONTEXT {
     VHFHANDLE VhfHandle;
     WDFTIMER PollTimer;
+    KSPIN_LOCK armLock;
+    BOOLEAN polling;
     Keyboard keys;
     volatile LONG mode;
     UCHAR original;

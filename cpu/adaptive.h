@@ -42,6 +42,23 @@ static unsigned adaptive_limit(Adaptive *a, const unsigned busy[8],
     a->limit=top;
     return top;
 }
+/* A busy physical core needs the fast path even when total load is low.
+ * Keep the original 100 ms upper bound on AC. Power callbacks wake early. */
+static unsigned sample_ms(const unsigned busy[8],U64 source,U64 limit,
+                          U64 temp,U64 flags,int fresh){
+    if(source!=0)return 200;
+    if(!fresh || limit>22 || temp>=68 || (flags&0xfc3))return 25;
+    unsigned sum=0,peak=0;
+    for(unsigned i=0;i<8;i+=2){
+        unsigned pair=busy[i]+busy[i+1];
+        if(pair>peak)peak=pair;
+        sum+=pair;
+    }
+    if(peak>=35 || sum>=100)return 25;
+    if(peak>=25 || sum>=70)return 50;
+    return 100;
+}
+
 static int adaptive_request(U64 caps,U64 old,unsigned level,U64 *out){
     if(level<=22)return hwp_request(caps,old,level,out);
     if(level>39 || level>(caps&255) || !hwp_request(caps,old,22,out))return 0;

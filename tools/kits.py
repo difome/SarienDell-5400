@@ -14,6 +14,9 @@ for key,sha in [('sdk.cpp','5D31B38205BDD9AC761B4CB39FBBC6B7209B01C11194324AFC67
             raise ValueError(path)
     with zipfile.ZipFile(path) as z:
         for name in z.namelist():
-            if name.lower().startswith(('c/include/10.0.26100.0/shared/','c/include/10.0.26100.0/km/',
+            if name.lower() in {'c/bin/10.0.26100.0/x64/' + tool for tool in
+                                ('mc.exe', 'rc.exe', 'rcdll.dll', 'servicingcommon.dll')}:
+                z.extract(name, root)
+            elif name.lower().startswith(('c/include/10.0.26100.0/shared/','c/include/10.0.26100.0/km/',
                     'c/include/wdf/kmdf/1.31/','c/lib/wdf/kmdf/x64/1.31/','c/lib/10.0.26100.0/km/x64/')):
                 z.extract(name,root)
