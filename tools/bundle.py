@@ -1,6 +1,7 @@
 """Assemble release archives from an explicit list of files."""
 import hashlib
 import json
+import re
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
@@ -15,7 +16,13 @@ def archive(name, paths):
     with ZipFile(OUT / (name + ".zip"), "w") as z:
         for dest, src in sorted(paths.items()):
             data = (ROOT / src).read_bytes()
-            if src.endswith((".cmd", ".ps1")):
+            if src == "SOURCES.md":
+                base = b"https://github.com/difome/SarienDell-5400/blob/setup-v1.3.0/"
+                data = re.sub(rb"\]\(([\w./-]+\.(?:h|c|py|inf))\)",
+                              lambda m: b"](" + base + m[1] + b")", data)
+            if src.endswith((".md", ".py", ".json")):
+                data = data.replace(b"\r\n", b"\n")
+            if src.endswith((".cmd", ".ps1", ".cs", ".tsv")):
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             z.writestr(ZipInfo(dest), data, compress_type=ZIP_DEFLATED)
     print(name)
