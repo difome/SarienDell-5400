@@ -1,0 +1,50 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=System
+ClassGuid={4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider=%Provider%
+DriverVer=12/22/2026,0.3.0.1
+CatalogFile=SarienCheck.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Provider%=Models,NTamd64.10.0...19041
+
+[Models.NTamd64.10.0...19041]
+%Check%=Check,ACPI\VEN_GOOG&DEV_000D
+
+[SourceDisksNames]
+1=%Disk%,,,
+
+[SourceDisksFiles]
+SarienCheck.sys=1
+
+[DestinationDirs]
+Check.Copy=13
+
+[Check.NT]
+CopyFiles=Check.Copy
+
+[Check.Copy]
+SarienCheck.sys
+
+[Check.NT.Services]
+AddService=SarienCheck,0x00000002,Check.Service
+
+[Check.Service]
+DisplayName=%Check%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%13%\SarienCheck.sys
+
+[Check.NT.Wdf]
+KmdfService=SarienCheck,Check.Wdf
+
+[Check.Wdf]
+KmdfLibraryVersion=1.31
+
+[Strings]
+Provider="Sarien local project"
+Check="Dell Sarien ACPI Battery Check"
+Disk="Sarien battery x64"

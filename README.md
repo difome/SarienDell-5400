@@ -5,4 +5,4 @@ Windows 10 x64, tested on build 19044.
 | Project | Status |
 | --- | --- |
 | [Precision Touchpad](touchpad/) | [v0.1.0.4](https://github.com/difome/SarienDell-5400/releases/tag/v0.1.0.4) · Windows Test Mode required |
-| [Battery](battery/) | In development |
+| [Battery](battery/) | [v0.3.0.4](https://github.com/difome/SarienDell-5400/releases/tag/battery-v0.3.0.4) · Windows Test Mode required |

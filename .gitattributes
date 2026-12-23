@@ -4,3 +4,4 @@
 *.cat binary
 *.ps1 text eol=crlf
 touchpad/release/**/*.inf binary
+battery/release/**/*.inf binary

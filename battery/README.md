@@ -1,5 +1,9 @@
-# Sarien battery
+# SarienPack
 
-Windows 10 x64 detects the AC adapter. The ACPI battery device is missing.
+Battery driver for Dell Latitude 5400 Chromebook Enterprise (Sarien), BIOS `Google_Sarien.12200.222.0` only. Reads battery data through ACPI when Windows does not expose BAT0.
 
-Run `./check.ps1` here with PowerShell 7 and uv for a four-second power check. No driver is installed.
+[Download v0.3.0.4](https://github.com/difome/SarienDell-5400/releases/download/battery-v0.3.0.4/SarienPack-0.3.0.4-x64.zip). Tested on Windows 10 x64 build 19044. **Windows Test Mode required.** Test-signed package. Reboot untested. The screen briefly blanks when switching power sources on the test laptop.
+
+Run `./build.ps1` here with PowerShell 7, Python 3.11+, uv and VS 2022 C++ x64 tools. Tests run automatically. Unsigned output goes to `build/battery/unsigned` at the repository root.
+
+Use `./check.ps1` to inspect Windows power status. To roll back, uninstall SarienPack from Device Manager and remove its driver package.
