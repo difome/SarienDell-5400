@@ -11,7 +11,7 @@ if (!$DownloadOnly) {
         ![Environment]::Is64BitProcess -or [Environment]::OSVersion.Version.Build -lt 19041) { throw 'Expected Sarien, Windows 10 x64 19041+' }
     $devices = Get-PnpDevice -PresentOnly
     $drivers = Get-CimInstance Win32_PnPSignedDriver
-    if (!$CheckOnly -and !$Prepare -and !([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrator')) {
+    if (!$CheckOnly -and !$Prepare -and !([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         $argsLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Component ' + $Component
         $child = Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Verb RunAs -ArgumentList $argsLine -Wait -PassThru
         if ($child.ExitCode) { throw 'Intel setup incomplete. Run as administrator for details.' }

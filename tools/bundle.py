@@ -39,6 +39,17 @@ for item in json.loads((ROOT / "tools/packages.json").read_text()):
     all_files.update({p: p for p in single.values()})
 for p in launch + ["packages.json", "CommandCenter.ps1", "CommandCenter.cmd"]:
     all_files["intel/" + p] = "intel/" + p
+keyboard = {"tools/sign.ps1": "tools/sign.ps1"}
+for p in launch + ["Actions.cmd", "Functions.cmd", "mode.ps1", "RootDevice.cs"]:
+    keyboard[p] = "keyboard/" + p
+for p in ["SarienI8042.inf", "SarienI8042.sys", "sarieni8042.cat"]:
+    path = "release/22.0.0.2-x64/" + p
+    keyboard[path] = "keyboard/" + path
+    if hashlib.sha256((ROOT / keyboard[path]).read_bytes()).hexdigest().upper() not in (
+            ROOT / "keyboard/install.ps1").read_text():
+        raise ValueError(path)
+all_files.update({p: p for p in keyboard.values()})
+archive("SarienI8042-22.0.0.2-x64", keyboard)
 archive("SarienDell-5400-Setup-x64", all_files)
 archive("Intel-Command-Center-1.100.5688.0-Setup-x64",
         {p: "intel/" + p for p in ("CommandCenter.cmd", "CommandCenter.ps1")})

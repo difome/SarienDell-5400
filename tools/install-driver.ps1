@@ -160,6 +160,12 @@ try {
     }
     foreach ($item in $selected) {
         try {
+            if ($Project -eq 'all' -and $item.project -eq 'keys' -and
+                ($devices.HardwareID -notcontains 'HID\VID_18D1&PID_5022&Col02')) {
+                Write-Host 'Using SarienI8042 with integrated brightness keys'
+                & "$root\keyboard\install.ps1" -CheckOnly:$CheckOnly -FromBuild:$FromBuild
+                continue
+            }
             $result = Install-Package $item
             Write-Host "$($item.name) - $result"
             if ($result -in 'Skipped','Restart required') { $incomplete=$true }

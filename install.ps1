@@ -26,7 +26,7 @@ if ($pc.Model -ne 'Sarien' -or $pc.Manufacturer -ne 'Dell Inc.' -or
 if ((Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control' SystemStartOptions) -notmatch '(^|\s)TESTSIGNING(\s|$)') {
     throw 'Setup requires Windows Test Mode. No boot changes were made.'
 }
-$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrator')
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $errorsFound = @()
 if (!$Machine) {
     # Finish downloads before a network driver can interrupt connectivity.
