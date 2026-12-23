@@ -22,6 +22,7 @@ def archive(name, paths):
 
 
 all_files = {p: p for p in launch + common}
+all_files["Prepare-Offline.cmd"] = "Prepare-Offline.cmd"
 for item in json.loads((ROOT / "tools/packages.json").read_text()):
     project, version, name = (item[k] for k in ("project", "version", "name"))
     extra = {"brightness": ["configure.ps1", "check.ps1"]}
@@ -39,3 +40,5 @@ for item in json.loads((ROOT / "tools/packages.json").read_text()):
 for p in launch + ["packages.json", "CommandCenter.ps1", "CommandCenter.cmd"]:
     all_files["intel/" + p] = "intel/" + p
 archive("SarienDell-5400-Setup-x64", all_files)
+archive("Intel-Command-Center-1.100.5688.0-Setup-x64",
+        {p: "intel/" + p for p in ("CommandCenter.cmd", "CommandCenter.ps1")})

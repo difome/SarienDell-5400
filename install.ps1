@@ -1,34 +1,63 @@
 [CmdletBinding()]
-param([switch]$CheckOnly,[switch]$FromBuild,[switch]$Resign,[switch]$PauseOnError)
+param([switch]$CheckOnly,[switch]$DownloadOnly,[switch]$FromBuild,[switch]$Resign,[switch]$Machine)
 $ErrorActionPreference = 'Stop'
-$project = 'all'
 $win = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 if (![Environment]::Is64BitProcess) { $win = "$env:SystemRoot\Sysnative\WindowsPowerShell\v1.0\powershell.exe" }
-$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-$elevate = !$CheckOnly -and !$admin
-if ($elevate -or $PSVersionTable.PSEdition -ne 'Desktop' -or ![Environment]::Is64BitProcess) {
-    $options = @()
-    $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
-    if ($CheckOnly) { $options += '-CheckOnly' }
-    if ($FromBuild) { $options += '-FromBuild' }
-    if ($Resign) { $options += '-Resign' }
-    if ($elevate) {
-        $process = Start-Process -FilePath $win -ArgumentList ($arguments + ' -PauseOnError ' + ($options -join ' ')) -Verb RunAs -PassThru -Wait
-        if ($process.ExitCode) { throw "Installer returned $($process.ExitCode)" }
-    } else {
-        & $win -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @options
-        if ($LASTEXITCODE) { throw "Installer returned $LASTEXITCODE" }
-    }
+$options = @()
+foreach ($key in 'CheckOnly','DownloadOnly','FromBuild','Resign','Machine') {
+    if (Get-Variable $key -ValueOnly) { $options += "-$key" }
+}
+if ($PSVersionTable.PSEdition -ne 'Desktop' -or ![Environment]::Is64BitProcess) {
+    & $win -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @options
+    if ($LASTEXITCODE) { throw "Setup failed ($LASTEXITCODE)" }
     return
 }
-$tools = "$PSScriptRoot\tools"
-if (!(Test-Path -LiteralPath "$tools\install-driver.ps1")) { $tools = "$(Split-Path $PSScriptRoot)\tools" }
-try {
-    & "$tools\install-driver.ps1" -Project $project -CheckOnly:$CheckOnly -FromBuild:$FromBuild -Resign:$Resign
-} catch {
-    if ($PauseOnError) {
-        Write-Warning $_
-        Read-Host "Press Enter to exit" | Out-Null
-    }
-    throw
+$intel = "$PSScriptRoot\intel\install.ps1"
+$center = "$PSScriptRoot\intel\CommandCenter.ps1"
+if ($DownloadOnly) {
+    & $intel -DownloadOnly -CheckOnly:$CheckOnly
+    & $center -DownloadOnly -CheckOnly:$CheckOnly
+    Write-Host 'Intel packages ready. Copy the entire setup folder, including intel\cache.'
+    return
 }
+$pc = Get-CimInstance Win32_ComputerSystem
+if ($pc.Model -ne 'Sarien' -or $pc.Manufacturer -ne 'Dell Inc.' -or
+    (Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion -ne 'Google_Sarien.12200.222.0') { throw 'Unsupported Sarien model or firmware' }
+if ((Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control' SystemStartOptions) -notmatch '(^|\s)TESTSIGNING(\s|$)') {
+    throw 'Setup requires Windows Test Mode. No boot changes were made.'
+}
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrator')
+$errorsFound = @()
+if (!$Machine) {
+    # Finish downloads before a network driver can interrupt connectivity.
+    & $intel -Prepare -CheckOnly:$CheckOnly
+    $app = Get-AppxPackage AppUp.IntelGraphicsExperience
+    if ($app) { Write-Host "Intel Graphics Command Center $($app.Version)" }
+    elseif ($CheckOnly) { Write-Host 'Intel Graphics Command Center 1.100.5688.0 required' }
+    else {
+        try { & $center -DownloadOnly }
+        catch { $errorsFound += "Command Center download failed. $_" }
+    }
+}
+if ($admin -or $CheckOnly) {
+    if (!$CheckOnly) {
+        try { & $intel } catch { $errorsFound += "Intel drivers. $_" }
+    }
+    try {
+        & "$PSScriptRoot\tools\install-driver.ps1" -Project all -CheckOnly:$CheckOnly -FromBuild:$FromBuild -Resign:$Resign
+    } catch { $errorsFound += "Sarien drivers. $_" }
+} elseif (!$Machine) {
+    $argsLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Machine ' + ($options -join ' ')
+    $child = Start-Process -FilePath $win -ArgumentList $argsLine -Verb RunAs -Wait -PassThru
+    if ($child.ExitCode) { $errorsFound += 'Driver setup incomplete. See elevated window for details.' }
+} else { throw 'Administrator rights required' }
+# Use the original user account for AppX even if UAC used different credentials.
+if (!$Machine -and !$CheckOnly -and !$errorsFound.Where({ $_ -like 'Command Center download*' })) {
+    try { & $center } catch { $errorsFound += "Command Center. $_" }
+}
+if ($errorsFound.Count) {
+    $errorsFound | ForEach-Object { Write-Warning $_ }
+    if ($Machine -and !$CheckOnly) { Read-Host 'Press Enter to close' | Out-Null }
+    throw 'Setup incomplete. Review the messages above.'
+}
+Write-Host 'Done.'

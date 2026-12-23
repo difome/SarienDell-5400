@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$CheckOnly,[switch]$DownloadOnly,
+param([switch]$CheckOnly,[switch]$DownloadOnly,[switch]$Prepare,
     [ValidateSet('all','gpu','ethernet','wifi','buttons','bt')][string]$Component='all')
 $ErrorActionPreference='Stop'
 $packages = Get-Content -Raw -LiteralPath "$PSScriptRoot\packages.json" | ConvertFrom-Json
@@ -11,7 +11,7 @@ if (!$DownloadOnly) {
         ![Environment]::Is64BitProcess -or [Environment]::OSVersion.Version.Build -lt 19041) { throw 'Expected Sarien, Windows 10 x64 19041+' }
     $devices = Get-PnpDevice -PresentOnly
     $drivers = Get-CimInstance Win32_PnPSignedDriver
-    if (!$CheckOnly -and !([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrator')) {
+    if (!$CheckOnly -and !$Prepare -and !([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrator')) {
         $argsLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Component ' + $Component
         $child = Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Verb RunAs -ArgumentList $argsLine -Wait -PassThru
         if ($child.ExitCode) { throw 'Intel setup incomplete. Run as administrator for details.' }
@@ -40,7 +40,7 @@ foreach ($p in $packages) {
         Move-Item -LiteralPath "$cab.partial" -Destination $cab
     }
     if ((Get-FileHash -LiteralPath $cab).Hash -ne $p.sha256) { throw "Invalid cached package $cab" }
-    if ($CheckOnly -or $DownloadOnly) { continue }
+    if ($CheckOnly -or $DownloadOnly -or $Prepare) { continue }
     $dir = (New-Item -ItemType Directory -Path "$env:ProgramFiles\SarienIntel-$([guid]::NewGuid())").FullName
     try {
         $copy = "$dir\package.cab"
