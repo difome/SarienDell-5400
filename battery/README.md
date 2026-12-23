@@ -11,3 +11,9 @@ Run `./build.ps1` here with PowerShell 7, Python 3.11+, uv and VS 2022 C++ x64 t
 In the source tree, use `./check.ps1` to inspect Windows power status. To roll back, uninstall SarienPack from Device Manager and remove its driver package.
 
 [AI assistance, sources and development history](https://github.com/difome/SarienDell-5400/blob/main/SOURCES.md#battery)
+
+## Windows 10 screenshot
+
+Windows Mobility Center shows 99% with AC power connected. The battery was idle when this screenshot was taken.
+
+![Battery level and AC status in Windows Mobility Center](../docs/screenshots/power.jpg)

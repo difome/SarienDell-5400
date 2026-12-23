@@ -18,3 +18,9 @@ Typing, release after a hold and F5 mode changes were tested on one laptop. The 
 **Build** Run `./build.ps1` here with PowerShell 7, VS 2022 C++ x64, Python 3.11+ and uv. Synthetic tests and PE checks run before copying unsigned files to build/keyboard/unsigned. The controller transport, HID descriptor and key table adapt the [previous Sarien project](https://github.com/difome/dell-5400-chromebook-drivers-windows/tree/d4a7d5ec48ceb12248bef2d060d9c0f388c4d38d/drivers/keyboard/sarien-i8042-vhf).
 
 [AI assistance, sources and development history](https://github.com/difome/SarienDell-5400/blob/main/SOURCES.md#keyboard)
+
+## Windows 10 screenshot
+
+With [SarienPanel](../brightness/) working, open **Settings > System > Display** and set brightness to 60%. In Actions mode, F5 should lower it to 40% and F6 should restore 60%. In Functions mode, hold Fn for the same test.
+
+![Windows brightness slider for checking F5 and F6](../docs/screenshots/display.jpg)

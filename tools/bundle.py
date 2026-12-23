@@ -31,9 +31,8 @@ def standalone_readme(project):
                        if not any(line.startswith(prefix) and project != owner
                                   for prefix, owner in specific.items()))
     issues = issues.replace(r"brightness\Install.cmd", "Install.cmd")
-    details = details.replace("See [SarienKeys](../keys/) for F5 and F6.",
-                              "SarienI8042 22.0.0.2 handles F5 and F6 directly. "
-                              "Use [SarienKeys](../keys/) only for the legacy keyboard.")
+    # Standalone ZIPs already include the full screenshot gallery.
+    details = details.partition("\n## Windows 10 screenshot\n")[0]
     details = details.replace("`./build.ps1` here", "`./build.ps1`")
     source = f"Build commands apply to the [source folder]({repo}{project}/)."
     doc = "\n\n".join(part.strip() for part in

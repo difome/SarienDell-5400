@@ -11,3 +11,9 @@ Build with `./build.ps1` in PowerShell 7 with Python 3.11+, uv and VS 2022 C++ x
 Test-signed. Both keys verified live. Reboot untested. To roll back, identify the published INF for SarienKeys with `pnputil /enum-drivers` and remove only that extension with `pnputil /delete-driver oemN.inf /uninstall`.
 
 [AI assistance, sources and development history](https://github.com/difome/SarienDell-5400/blob/main/SOURCES.md#legacy-keys)
+
+## Windows 10 screenshot
+
+On the legacy keyboard, open **Settings > System > Display** and set brightness to 60%. Press F5 to lower it to 40%, then F6 to return to 60%. [SarienI8042 22.0.0.2](../keyboard/) handles these keys directly.
+
+![Windows brightness slider for checking the legacy keyboard filter](../docs/screenshots/display.jpg)
