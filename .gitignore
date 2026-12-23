@@ -1,0 +1,11 @@
+build/
+live/
+rollback/
+traces/
+STATUS.md
+snapshot.ps1
+tables.py
+*.pfx
+*.cer
+*.pdb
+__pycache__/

@@ -1,0 +1,6 @@
+* text=auto
+*.inf -text -whitespace
+*.sys binary
+*.cat binary
+*.ps1 text eol=crlf
+release/**/*.inf binary
