@@ -1,10 +1,14 @@
 # Dell Latitude 5400 Chromebook Enterprise (Sarien)
 
-## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.2.0/SarienDell-5400-Setup-x64.zip)
+## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.2.1/SarienDell-5400-Setup-x64.zip)
 
 **Extract all → run Install.cmd → approve elevation.** Save work, keep Windows Test Mode enabled and have a spare keyboard available. Setup selects matching hardware and downloads Intel packages from Microsoft. No Store app or manual CAB extraction needed.
 
 **Offline** Run `Prepare-Offline.cmd` on a connected Windows x64 PC. Transfer the whole extracted folder and run `Install.cmd` on Sarien.
+
+**Updates** Setup skips matching running drivers. After verifying the replacement it exports older unused Sarien packages to `%ProgramFiles%\SarienBackup-*` and asks Windows to remove them without force. Keep the backup for rollback. Intel, Windows and unrelated packages are outside this cleanup.
+
+**Development** All custom Sarien drivers and installers were developed with AI assistance from OpenAI Codex, using Linux drivers, Windows documentation and hands-on testing. [Sources, design decisions and history](SOURCES.md) · [55 upstream Linux references](LINUX-SOURCES.tsv)
 
 ## Tested on Windows 10 build 19044, BIOS Google_Sarien.12200.222.0
 

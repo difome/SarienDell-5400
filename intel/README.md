@@ -17,3 +17,5 @@ Setup downloads [Microsoft Update Catalog files](packages.json), checks CAB and 
 The installer retrieves the [original app](https://apps.microsoft.com/detail/9PLFNLNT3G5G) and three x64 frameworks directly from Microsoft. [Microsoft Store license terms](https://aka.ms/microsoft-store-license) apply. The app and frameworks are cached locally for your use. Windows verifies the signatures and the installer checks pinned SHA-256 hashes. A different installed version is left alone.
 
 No Store app or WinGet required. Windows AppX deployment and applicable licenses are required. On a connected PC run the top-level `Prepare-Offline.cmd` to prepare your own copy. Keep the whole folder including `intel/cache`. Catalog availability, policies or missing licenses may prevent deployment. Downloads and verification tested on Windows 10 build 19044. Fresh installation untested.
+
+[AI assistance, sources and development history](https://github.com/difome/SarienDell-5400/blob/main/SOURCES.md#intel-and-setup)

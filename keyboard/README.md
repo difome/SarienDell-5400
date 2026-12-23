@@ -13,6 +13,8 @@ The circle key stays Win. The scripts set a two-byte HID feature, verify the res
 
 Typing, release after a hold and F5 mode changes were tested on one laptop. The remaining top-row positions, a clean root install and persistence across reboot need testing. The driver polls translated Set 1 on ports 60h/64h. A missing release expires per key after 1.5 seconds without its own repeat (30 seconds for modifiers). Long holds without repeats may stop early. Continuous erroneous repeats can still look like a real hold.
 
-**Rollback** Use Device Manager > System devices > Sarien emulated i8042 keyboard source > Driver > Roll Back Driver. For a fresh install remove only that root device and its matching package. Never remove the Windows keyboard class or i8042prt. Keep USB input available.
+**Rollback** Use Device Manager > System devices > Sarien emulated i8042 keyboard source > Driver > Roll Back Driver if available. Otherwise use the exported package in `%ProgramFiles%\SarienBackup-*` with the matching hardware ID via Update Driver > Browse > Let me pick > Have Disk. For a fresh install remove only that root device and its matching package. Never remove the Windows keyboard class or i8042prt. Keep USB input available.
 
 **Build** Run `./build.ps1` here with PowerShell 7, VS 2022 C++ x64, Python 3.11+ and uv. Synthetic tests and PE checks run before copying unsigned files to build/keyboard/unsigned. The controller transport, HID descriptor and key table adapt the [previous Sarien project](https://github.com/difome/dell-5400-chromebook-drivers-windows/tree/d4a7d5ec48ceb12248bef2d060d9c0f388c4d38d/drivers/keyboard/sarien-i8042-vhf).
+
+[AI assistance, sources and development history](https://github.com/difome/SarienDell-5400/blob/main/SOURCES.md#keyboard)
