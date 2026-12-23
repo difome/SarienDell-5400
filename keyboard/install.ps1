@@ -9,6 +9,7 @@ if (Test-Path -LiteralPath "$PSScriptRoot\tools\sign.ps1") { $root = $PSScriptRo
 $source = "$PSScriptRoot\release\22.0.0.2-x64"
 if ($FromBuild) { $source = "$root\build\keyboard\unsigned" }
 . "$root\tools\sign.ps1"
+. "$root\tools\cleanup.ps1"
 $name = 'SarienI8042'
 $infHash = 'B925BF8B0EE93E238D8559126CEA01610E590973B1317FD337D49972E1785D5D'
 $sysHash = '3E8BF0412847EADEDA1DECC5FB85CDFF2F4B07011606D72F10DE682510A7D3B3'
@@ -57,14 +58,19 @@ if ($found.Count) {
     }
     $old = Get-CimInstance Win32_PnPSignedDriver | Where-Object DeviceID -eq $device.InstanceId
     Write-Host "Existing keyboard $($old.DriverVersion) $($old.InfName)"
-    if ($old.DriverVersion -eq '22.0.0.2') { Write-Host 'Already installed'; return }
-    if ($old.DriverVersion -notin '21.59.40.755','22.0.0.1' -or $old.InfName -notmatch '^oem\d+\.inf$') { throw 'Unknown base version' }
+    if ($old.DriverVersion -notin '21.59.40.755','22.0.0.1','22.0.0.2' -or $old.InfName -notmatch '^oem\d+\.inf$') { throw 'Unknown base version' }
 } else { Write-Host 'Fresh keyboard root required' }
+$current = $old -and $old.DriverVersion -eq '22.0.0.2'
+if ($current -and ($CheckOnly -or ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))) {
+    Write-Host 'Already installed'
+    Update-SarienStore $name 'Root\SarienI8042Vhf' "$source\$name.inf" $CheckOnly.IsPresent
+    return
+}
 $usb = Test-USB
 Write-Host "USB backup keyboard detected: $usb"
 if ($CheckOnly) { return }
-if ($old -and !$usb) { throw 'Connect a working USB keyboard first' }
-if ($old -and !$ReplaceExisting) { throw 'Existing base preserved. Use -ReplaceExisting only for a planned upgrade.' }
+if ($old -and !$current -and !$usb) { throw 'Connect a working USB keyboard first' }
+if ($old -and !$current -and !$ReplaceExisting) { throw 'Existing base preserved. Use -ReplaceExisting only for a planned upgrade.' }
 if (!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $argsLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
     if ($ReplaceExisting) { $argsLine += ' -ReplaceExisting' }
@@ -81,7 +87,12 @@ if ($old) {
     Write-Host "Rollback package $backup"
 }
 $work = (New-Item -ItemType Directory -Path "$env:ProgramFiles\SarienSetup-$([guid]::NewGuid())").FullName
+$lock = [Threading.Mutex]::new($false,'Global\SarienI8042-Install')
+$ownsLock = $false
 try {
+    try { $ownsLock = $lock.WaitOne(0) }
+    catch [Threading.AbandonedMutexException] { $ownsLock = $true }
+    if (!$ownsLock) { throw 'Another Sarien keyboard installation is already running' }
     $pkg = (New-Item -ItemType Directory -Path "$work\package").FullName
     Copy-Item -LiteralPath "$source\$name.inf","$source\$name.sys" -Destination $pkg
     $verify = $null
@@ -103,17 +114,26 @@ try {
     Confirm-Port
     if (@(Find-Root).Count -ne $found.Count) { throw 'Keyboard root changed' }
     Add-TestPackage $name $pkg $public $verify
-    if (!$old) { [Sarien.KeyboardRoot]::Create() }
+    if (!$old) {
+        if (@(Find-Root).Count) { throw 'Keyboard root appeared during staging. Recheck before continuing.' }
+        [Sarien.KeyboardRoot]::Create()
+    }
     & $pnputil /add-driver "$pkg\$name.inf" /install
     if ($LASTEXITCODE -eq 3010) { throw 'Windows requested a restart. No restart performed.' }
     if ($LASTEXITCODE) { throw "PnPUtil failed $LASTEXITCODE" }
     for ($i=0;$i -lt 10;$i++) {
         Start-Sleep -Seconds 1
         $hid = Get-PnpDevice -PresentOnly -Class Keyboard | Where-Object { $_.HardwareID -contains 'HID\VID_18D1&PID_5023&Col01' -and $_.Status -eq 'OK' }
-        if ($hid) { Write-Host 'New VHF keyboard present. Test input with USB backup attached.'; return }
+        if ($hid) {
+            Write-Host 'New VHF keyboard present. Test input with USB backup attached.'
+            Update-SarienStore $name 'Root\SarienI8042Vhf' "$source\$name.inf" $false
+            return
+        }
     }
     throw 'No new keyboard. Check the active INF and follow the rollback instructions.'
 } finally {
+    if ($ownsLock) { $lock.ReleaseMutex() }
+    $lock.Dispose()
     if ((Split-Path $work) -eq $env:ProgramFiles -and (Split-Path $work -Leaf) -match '^SarienSetup-[0-9a-f-]{36}$') {
         Remove-Item -LiteralPath $work -Recurse -Force
     }

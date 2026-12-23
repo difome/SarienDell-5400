@@ -26,6 +26,12 @@ foreach ($p in $packages) {
         $dev = @($devices | Where-Object InstanceId -like "$($p.device)*")
         if ($dev.Count -ne 1) { Write-Warning 'Expected one matching device. Skipping.'; continue }
         $current = $drivers | Where-Object DeviceID -eq $dev[0].InstanceId
+        if (@($current).Count -gt 1) { throw "Multiple driver records for $($p.name)" }
+        if ($current.DriverProviderName -and $current.DriverProviderName -notlike 'Intel*' -and
+            $current.DriverProviderName -notlike 'Microsoft*' -and $dev[0].Status -eq 'OK') {
+            Write-Host "Keeping existing driver from $($current.DriverProviderName)"
+            continue
+        }
         if ($current.DriverProviderName -like 'Intel*' -and [version]$current.DriverVersion -ge [version]$p.version) {
             Write-Host "Keeping $($current.DriverVersion)"
             continue

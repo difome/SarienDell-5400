@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/dist"
 OUT.mkdir(parents=True, exist_ok=True)
 launch = ["Install.cmd", "install.ps1", "README.md"]
-common = ["tools/install-driver.ps1", "tools/sign.ps1", "tools/packages.json"]
+common = ["tools/install-driver.ps1", "tools/sign.ps1", "tools/packages.json", "tools/cleanup.ps1"]
 
 
 def archive(name, paths):
@@ -22,7 +22,8 @@ def archive(name, paths):
 
 
 all_files = {p: p for p in launch + common}
-all_files["Prepare-Offline.cmd"] = "Prepare-Offline.cmd"
+for doc in ("Prepare-Offline.cmd", "SOURCES.md", "LINUX-SOURCES.tsv"):
+    all_files[doc] = doc
 for item in json.loads((ROOT / "tools/packages.json").read_text()):
     project, version, name = (item[k] for k in ("project", "version", "name"))
     extra = {"brightness": ["configure.ps1", "check.ps1"]}
@@ -39,7 +40,7 @@ for item in json.loads((ROOT / "tools/packages.json").read_text()):
     all_files.update({p: p for p in single.values()})
 for p in launch + ["packages.json", "CommandCenter.ps1", "CommandCenter.cmd"]:
     all_files["intel/" + p] = "intel/" + p
-keyboard = {"tools/sign.ps1": "tools/sign.ps1"}
+keyboard = {p: p for p in ("tools/sign.ps1", "tools/cleanup.ps1")}
 for p in launch + ["Actions.cmd", "Functions.cmd", "mode.ps1", "RootDevice.cs"]:
     keyboard[p] = "keyboard/" + p
 for p in ["SarienI8042.inf", "SarienI8042.sys", "sarieni8042.cat"]:

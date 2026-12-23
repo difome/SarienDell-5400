@@ -6,6 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 . "$PSScriptRoot\sign.ps1"
+. "$PSScriptRoot\cleanup.ps1"
 $catalog = Get-Content -LiteralPath "$PSScriptRoot\packages.json" -Raw | ConvertFrom-Json
 
 function Test-RunningPackage($Device,$Name,$Sys,$Inf) {
@@ -90,11 +91,24 @@ function Install-Package($Item) {
             (Get-AuthenticodeSignature -LiteralPath $cat).SignerCertificate.Thumbprint -ne $Item.signer -or
             $cert.NotAfter -le (Get-Date) -or $cert.NotBefore -gt (Get-Date)) { $fresh = $true }
     }
+    if ($id -eq 'keys' -and $devices.Service -contains 'SarienI8042' -and
+        ($devices | Where-Object { $_.Status -eq 'OK' -and $_.HardwareID -contains 'HID\VID_18D1&PID_5023&Col02' })) {
+        Write-Host 'Brightness keys are built into the active keyboard. Skipping legacy filter.'
+        return 'Integrated'
+    }
     $device = Find-Target $Item
     if (!$device) {
         if ($Project -ne 'all') { throw "Missing hardware or prerequisite for $name" }
         Write-Warning "$name skipped. Missing $($Item.hardware) or prerequisite."
         return 'Skipped'
+    }
+    if ($id -eq 'touchpad') {
+        $current = Get-PnpDevice -InstanceId $device
+        if ($current.Service -and $current.Service -ne $name) {
+            if ($current.Status -ne 'OK') { throw "Resolve the existing touchpad binding ($($current.Service)) first" }
+            Write-Host "Keeping existing touchpad driver $($current.Service)"
+            return 'Kept'
+        }
     }
     if ($id -eq 'keys' -and !$CheckOnly -and !(Get-CimInstance -Namespace root/wmi WmiMonitorBrightness -ErrorAction SilentlyContinue | Where-Object Active)) {
         throw 'No active brightness control. Install SarienPanel first.'
@@ -102,7 +116,10 @@ function Install-Package($Item) {
     $active = Test-RunningPackage $device $name $sys $inf
     $action = if ($active) {'Already running'} elseif ($fresh) {'Sign locally and install'} else {'Install verified release'}
     Write-Host "$name $($Item.version) - $action"
-    if ($CheckOnly) { return 'Checked' }
+    if ($CheckOnly) {
+        if ($active) { Update-SarienStore $name $Item.hardware $inf $true }
+        return 'Checked'
+    }
     if (!$active) {
         $package = (New-Item -ItemType Directory -Path "$work\$name").FullName
         Copy-Item -LiteralPath $inf,$sys -Destination $package
@@ -138,6 +155,7 @@ function Install-Package($Item) {
             throw 'Monitor started without a brightness interface'
         }
     }
+    Update-SarienStore $name $Item.hardware $inf $false
     return 'Ready'
 }
 
