@@ -2,6 +2,9 @@
 
 ![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.2.1](https://img.shields.io/badge/Release-1.2.1-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.2.1)
 
+> [!IMPORTANT]
+> **The custom Sarien drivers only work with Windows Test Mode enabled.** Keep it on after installation. The Intel packages use their own vendor signatures.
+
 ## Compatibility
 
 > [!WARNING]
@@ -13,7 +16,19 @@ Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Del
 
 ## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.2.1/SarienDell-5400-Setup-x64.zip)
 
-**Extract all → run Install.cmd → approve elevation.** Save work, keep Windows Test Mode enabled and have a spare keyboard available. Setup selects matching hardware and downloads Intel packages from Microsoft. No Store app or manual CAB extraction needed.
+### First installation on clean Windows
+
+1. Save your work and have a spare USB keyboard and mouse available. Test Mode allows Windows to load test-signed kernel drivers. Use trusted packages only. If BitLocker is enabled, have the recovery key available before changing boot settings.
+2. Search for **Command Prompt**, choose **Run as administrator** and run the following command.
+
+   ```cmd
+   bcdedit.exe /set {current} testsigning on
+   ```
+
+3. **Restart Windows.** In an administrator Command Prompt, run `bcdedit.exe /enum {current}` and check that `testsigning` is enabled. The installer checks the current boot session.
+4. Extract the entire setup ZIP, double-click **Install.cmd** and approve elevation. Setup selects matching hardware and downloads Intel packages from Microsoft. No Store app or manual CAB extraction needed.
+
+To leave Test Mode, first replace or remove the test-signed drivers and verify that you have working input. Then run `bcdedit.exe /set {current} testsigning off` as administrator and restart. [Microsoft’s Test Mode guide](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/the-testsigning-boot-configuration-option)
 
 **Offline** Run `Prepare-Offline.cmd` on a connected Windows x64 PC. Transfer the whole extracted folder and run `Install.cmd` on Sarien.
 
@@ -37,3 +52,43 @@ Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Del
 **Keyboard** Run `keyboard\Functions.cmd` for F1–F12 first or `keyboard\Actions.cmd` for brightness and volume first. Fn selects the other layer. Fresh installs include the keyboard base. Existing 21.59.40.755 installations keep their base and [SarienKeys](keys/) 0.1.0.0. See [keyboard upgrade instructions](keyboard/) for switching modes on those systems.
 
 Each driver folder has its own installer. Preview with `./install.ps1 -CheckOnly`. Experimental drivers can cause crashes. Clean installation and keyboard reboot persistence are untested. Setup leaves boot settings alone, removes temporary signing trust and never reboots. Expired signatures or custom builds require NuGet access. See project folders for build and rollback instructions.
+
+## Windows 10 screenshots
+
+### Precision Touchpad
+
+**Settings → Devices → Touchpad** identifies a precision touchpad and shows the cursor speed slider, sensitivity and tap options.
+
+![Windows 10 Touchpad settings with the precision touchpad detected and cursor speed control visible](docs/screenshots/touchpad.jpg)
+
+### Built-in display
+
+**Settings → System → Display** shows the built-in brightness slider. On the tested CMN14E6 panel, SarienPanel supports 20%, 40%, 60%, 80% and 100%.
+
+![Windows 10 Display settings with the built-in brightness slider and recommended 1366 by 768 resolution](docs/screenshots/display.jpg)
+
+### Power and brightness
+
+Windows Mobility Center shows the brightness slider and 99% battery with AC connected. The battery was idle at capture time.
+
+![Windows Mobility Center with display brightness and 99 percent available, plugged in](docs/screenshots/power.jpg)
+
+## If setup fails
+
+Open Command Prompt in the extracted folder and run this read-only check. Look for the first warning above the final summary.
+
+```cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -CheckOnly
+```
+
+| Symptom | What to check |
+| --- | --- |
+| Access denied or Test Mode required | Run Command Prompt as administrator. Restart after enabling Test Mode and check the current boot entry again. |
+| Protected by Secure Boot policy | Stop. Secure Boot can block test signing. Review the Microsoft guide above and your firmware and BitLocker requirements before making changes. |
+| Unsupported model, firmware or missing device | Compare `msinfo32` with Compatibility above. In Device Manager, check **Properties → Details → Hardware Ids**. Do not force a different model's INF. |
+| Integrity or signature error | Extract a fresh release ZIP into a new folder. Check the system date and network access for signing tools. Never mix SYS, CAT and INF files from different releases. |
+| Intel download failed | Run `Prepare-Offline.cmd` on a connected PC and copy the whole folder, including `intel\cache`. |
+| Driver staged but inactive | Check **Device Manager → Properties → General** for the error code and **Driver** for the active version. Check [SetupAPI.dev.log](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/setupapi-device-installation-log-entries) in `%SystemRoot%\INF`. Restart if Windows requests it. |
+| Only touchpad sensitivity appears | Check that SarienElan is active, then reopen **Settings → Devices → Touchpad**. Setup preserves an existing working touchpad driver. |
+| Brightness slider missing or unresponsive | Verify the Intel graphics driver and CMN14E6 panel. Run `brightness\Install.cmd`, then reopen **Settings → System → Display**. Check the [panel guide](brightness/) before changing any overrides. |
+| Keyboard setup reports another i8042 owner | Keep the working keyboard driver. Do not create a second root device or disable the Windows keyboard stack. See the [keyboard guide](keyboard/). |

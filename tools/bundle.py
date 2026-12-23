@@ -24,6 +24,9 @@ def archive(name, paths):
 all_files = {p: p for p in launch + common}
 for doc in ("Prepare-Offline.cmd", "SOURCES.md", "LINUX-SOURCES.tsv"):
     all_files[doc] = doc
+for shot in ("touchpad", "display", "power"):
+    path = f"docs/screenshots/{shot}.jpg"
+    all_files[path] = path
 for item in json.loads((ROOT / "tools/packages.json").read_text()):
     project, version, name = (item[k] for k in ("project", "version", "name"))
     extra = {"brightness": ["configure.ps1", "check.ps1"]}
