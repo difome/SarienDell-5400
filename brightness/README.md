@@ -1,5 +1,11 @@
-# Sarien display diagnostics
+# SarienPanel
 
-Dell Latitude 5400 Chromebook Enterprise, Windows 10 x64 build 19044.
+Dell Latitude 5400 Chromebook Enterprise (Sarien), CMN14E6, Google_Sarien.12200.222.0. Tested on Windows 10 x64 build 19044 with Intel UHD 620 driver 31.0.101.2140. **Windows Test Mode required.**
 
-Run `./check.ps1` in PowerShell 7 to list Windows brightness interfaces and WMI levels. This is a read-only check. It does not install a driver or change the backlight.
+[Download v0.1.0.4](https://github.com/difome/SarienDell-5400/releases/download/panel-v0.1.0.4/SarienPanel-0.1.0.4-x64.zip). The Windows slider controls the Intel backlight at 20, 40, 60, 80 and 100%. See [SarienKeys](../keys/) for F5 and F6.
+
+After installing the test-signed extension, run `./configure.ps1` as administrator on a system with no existing BrightnessControl override. It sets the monitor override to 2 and restarts the monitor and the running Display Enhancement Service. Check with `./check.ps1`. Reboot untested.
+
+To roll back, run `./configure.ps1 -Undo` only if this setup added the override. Find SarienPanel with `pnputil /enum-drivers`, then remove only its published INF with `pnputil /delete-driver oemN.inf /uninstall`.
+
+Build with `./build.ps1` in PowerShell 7 with Python 3.11+, uv and VS 2022 C++ x64 tools. Tests run automatically. Unsigned output goes to `build/brightness/unsigned`.

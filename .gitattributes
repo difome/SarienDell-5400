@@ -5,3 +5,5 @@
 *.ps1 text eol=crlf
 touchpad/release/**/*.inf binary
 battery/release/**/*.inf binary
+brightness/release/**/*.inf binary
+keys/release/**/*.inf binary
