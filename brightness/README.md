@@ -2,9 +2,9 @@
 
 Dell Latitude 5400 Chromebook (Sarien), CMN14E6, Google_Sarien.12200.222.0. Tested on Windows 10 x64 build 19044 with Intel UHD 620 driver 31.0.101.2140. **Windows Test Mode required.**
 
-Extract the ZIP and run `Install.cmd`. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
+Extract the full ZIP and open the `brightness` folder. Run `Install.cmd` there. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
 
-[Download v0.1.0.4](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.2.1/SarienPanel-0.1.0.4-x64.zip). The Windows slider controls the Intel backlight at 20, 40, 60, 80 and 100%. SarienI8042 22.0.0.2 handles F5 and F6 directly. Use [SarienKeys](../keys/) only for the legacy keyboard.
+[Download the complete setup ZIP](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.3.0/SarienDell-5400-Setup-x64.zip). The Windows slider controls the Intel backlight at 20, 40, 60, 80 and 100%. SarienI8042 22.0.0.2 handles F5 and F6 directly. Use [SarienKeys](../keys/) only for the legacy keyboard.
 
 Setup runs `configure.ps1` automatically. It sets the monitor override to 2 and restarts the monitor and the running Display Enhancement Service. Check with `./check.ps1`. Reboot untested.
 

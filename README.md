@@ -1,6 +1,6 @@
 # Dell Latitude 5400 Chromebook (Sarien)
 
-![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.2.1](https://img.shields.io/badge/Release-1.2.1-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.2.1)
+![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.3.0](https://img.shields.io/badge/Release-1.3.0-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.3.0)
 
 > [!IMPORTANT]
 > **The custom Sarien drivers only work with Windows Test Mode enabled.** Keep it on after installation. The Intel packages use their own vendor signatures.
@@ -14,7 +14,7 @@ The [Chromium device list](https://new.chromium.org/chromium-os/developer-librar
 
 Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. The keyboard installer also requires Windows 10 x64 build **19044**.
 
-## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.2.1/SarienDell-5400-Setup-x64.zip)
+## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.3.0/SarienDell-5400-Setup-x64.zip)
 
 ### First installation on clean Windows
 
@@ -30,6 +30,8 @@ Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Del
 
 To leave Test Mode, first replace or remove the test-signed drivers and verify that you have working input. Then run `bcdedit.exe /set {current} testsigning off` as administrator and restart. [Microsoft’s Test Mode guide](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/the-testsigning-boot-configuration-option)
 
+**Optional CPU driver** On the i5-8265U only, read the [SarienCpu guide](cpu/) before running `cpu\Install.cmd` on AC power. The main installer leaves CPU policy unchanged. Speed Shift stays enabled until a hardware reset. Windows Test Mode must stay on.
+
 **Offline** Run `Prepare-Offline.cmd` on a connected Windows x64 PC. Transfer the whole extracted folder and run `Install.cmd` on Sarien.
 
 **Updates** Setup skips matching running drivers. After verifying the replacement it exports older unused Sarien packages to `%ProgramFiles%\SarienBackup-*` and asks Windows to remove them without force. Keep the backup for rollback. Intel, Windows and unrelated packages are outside this cleanup.
@@ -40,6 +42,7 @@ To leave Test Mode, first replace or remove the test-signed drivers and verify t
 
 | Driver | Version | Verified on this laptop |
 | --- | --- | --- |
+| [Adaptive CPU policy](cpu/) | 0.1.0.2 | AC peaks of 3.76 GHz on one core and 3.30 GHz on two, 2.20 GHz under full load |
 | [Keyboard](keyboard/) | 22.0.0.2 | Typing, key release and both F5 modes |
 | [Precision Touchpad](touchpad/) | 0.1.0.4 | Pointer speed, scrolling and both buttons |
 | [Battery](battery/) | 0.3.0.4 | Charge level and AC/DC transitions |

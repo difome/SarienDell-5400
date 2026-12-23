@@ -11,45 +11,10 @@ launch = ["Install.cmd", "install.ps1", "README.md"]
 common = ["tools/install-driver.ps1", "tools/sign.ps1", "tools/packages.json", "tools/cleanup.ps1"]
 
 
-def standalone_readme(project):
-    guide = (ROOT / "README.md").read_text(encoding="utf-8")
-    title, details = (ROOT / project / "README.md").read_text(encoding="utf-8").split("\n", 1)
-    repo = "https://github.com/difome/SarienDell-5400/tree/main/"
-    intro = guide[guide.index("![Windows 10]"):guide.index("## [Download")]
-    steps = guide[guide.index("### First installation"):guide.index("**Offline**")]
-    steps = steps.replace("### First installation", "## First installation")
-    steps = steps[:steps.index("4. Extract")] + (
-        "4. Extract the entire driver ZIP and run **Install.cmd** as administrator.\n\n"
-    ) + steps[steps.index("To leave Test Mode"):]
-    shots = guide[guide.index("## Windows 10 screenshots"):guide.index("## If setup fails")]
-    shots = shots.replace("## Windows 10 screenshots", "## Windows 10 screenshots\n\n"
-                          "These examples show the full setup. This ZIP installs only " + title[2:] + ".")
-    issues = guide[guide.index("## If setup fails"):]
-    specific = {"| Intel download": "intel", "| Only touchpad": "touchpad",
-                "| Brightness slider": "brightness", "| Keyboard setup": "keyboard"}
-    issues = "\n".join(line for line in issues.splitlines()
-                       if not any(line.startswith(prefix) and project != owner
-                                  for prefix, owner in specific.items()))
-    issues = issues.replace(r"brightness\Install.cmd", "Install.cmd")
-    # Standalone ZIPs already include the full screenshot gallery.
-    details = details.partition("\n## Windows 10 screenshot\n")[0]
-    details = details.replace("`./build.ps1` here", "`./build.ps1`")
-    source = f"Build commands apply to the [source folder]({repo}{project}/)."
-    doc = "\n\n".join(part.strip() for part in
-                      (title, intro, steps, "## Driver notes", source, details, issues, shots))
-    for folder in ("brightness", "keyboard", "keys"):
-        for prefix in ("", "../"):
-            doc = doc.replace(f"]({prefix}{folder}/)", f"]({repo}{folder}/)")
-    return (doc + "\n").encode("utf-8")
-
-
-def archive(name, paths, project=None):
-    if project:
-        paths = {**paths, **screens}
+def archive(name, paths):
     with ZipFile(OUT / (name + ".zip"), "w") as z:
         for dest, src in sorted(paths.items()):
-            data = (standalone_readme(project) if project and dest == "README.md"
-                    else (ROOT / src).read_bytes())
+            data = (ROOT / src).read_bytes()
             if src.endswith((".cmd", ".ps1")):
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             z.writestr(ZipInfo(dest), data, compress_type=ZIP_DEFLATED)
@@ -76,7 +41,6 @@ for item in json.loads((ROOT / "tools/packages.json").read_text()):
         if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != item[ext].lower():
             raise ValueError(path)
         single[filename] = path
-    archive(f"{name}-{version}-x64", single, project)
     all_files.update({p: p for p in single.values()})
 for p in launch + ["packages.json", "CommandCenter.ps1", "CommandCenter.cmd"]:
     all_files["intel/" + p] = "intel/" + p
@@ -90,7 +54,12 @@ for p in ["SarienI8042.inf", "SarienI8042.sys", "sarieni8042.cat"]:
             ROOT / "keyboard/install.ps1").read_text():
         raise ValueError(path)
 all_files.update({p: p for p in keyboard.values()})
-archive("SarienI8042-22.0.0.2-x64", keyboard, "keyboard")
+for p in launch + ["Stress.cmd", "Stress.ps1", "check.py"]:
+    all_files["cpu/" + p] = "cpu/" + p
+for file in ("SarienCpu.inf", "SarienCpu.sys", "sariencpu.cat"):
+    path = "cpu/release/0.1.0.2-x64/" + file
+    digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest().upper()
+    if digest not in (ROOT / "cpu/install.ps1").read_text():
+        raise ValueError(path)
+    all_files[path] = path
 archive("SarienDell-5400-Setup-x64", all_files)
-archive("Intel-Command-Center-1.100.5688.0-Setup-x64",
-        {p: "intel/" + p for p in ("CommandCenter.cmd", "CommandCenter.ps1")})

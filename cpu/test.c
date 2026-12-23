@@ -1,0 +1,52 @@
+#include <assert.h>
+#include <stdio.h>
+#include "adaptive.h"
+static void adaptive_tests(void){
+    Adaptive a={0};
+    unsigned busy[8]={99};
+    for(int j=0;j<10;j++)adaptive_limit(&a,busy,57,0,22);
+    assert(a.limit==39);
+    busy[1]=98;
+    assert(adaptive_limit(&a,busy,58,0,22)==39);
+    busy[1]=0;busy[2]=99;
+    for(int j=0;j<10;j++)adaptive_limit(&a,busy,58,0,22);
+    assert(a.limit==38);
+    busy[4]=99;
+    assert(adaptive_limit(&a,busy,60,0,22)==22);
+    busy[4]=0;
+    assert(adaptive_limit(&a,busy,62,0,16)==16);
+    assert(adaptive_limit(&a,busy,77,0,22)==22);
+    assert(adaptive_limit(&a,busy,62,1024,22)==22);
+    U64 request;
+    assert(adaptive_request(0x01091027,0x60001601,39,&request) && request==0x30002701);
+    assert(!adaptive_request(0x01091027,0x60001601,40,&request));
+    puts("PASS HWP 1/2/3 cores, SMT, DC, temperature, PL1, request bounds");
+}
+static void hardware_tests(void){
+    U64 out=0, s[]={0,100,2,0,0};
+    assert(policy_ac(s) && policy_limit(s)==22);
+    s[3]=1200;assert(policy_limit(s)==12);
+    s[3]=0;s[1]=50;assert(policy_limit(s)==8);
+    s[1]=100;s[2]=0;assert(policy_limit(s)==16);
+    s[2]=2;s[4]=1;assert(policy_limit(s)==16);
+    s[4]=0;
+    s[0]=1;
+    assert(!policy_ac(s) && policy_limit(s)==16);
+    assert(hwp_request(0x04081027,0x80002704,22,&out) && out==0x60001604);
+    assert(hwp_request(0x04081027,0x80002704,16,&out) && out==0x80001004);
+    assert(hwp_request(0x04081012,0,22,&out) && out==0x60001204);
+    assert(!hwp_request(0,0,22,&out));
+    assert(!hwp_request(0x04081027,1ULL<<42,22,&out));
+    assert(!hwp_request(0x04081027,0,27,&out));
+    assert(!hwp_request(0x04081027,0,1,&out));
+    puts("PASS HWP range, autonomous request, EPP and AC checks");
+}
+int main(void){
+    adaptive_tests();
+    hardware_tests();
+    assert(valid_temp(0x88260008));
+    assert(!valid_temp(0x88140008));
+    assert(!valid_temp(0x08260008));
+    assert(!valid_temp(0x88260009));
+    return 0;
+}
