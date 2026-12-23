@@ -1,0 +1,7 @@
+# SarienElan
+
+Precision Touchpad for Dell Latitude 5400 Chromebook Enterprise (Sarien, ELAN0000).
+
+[Download v0.1.0.4](https://github.com/difome/SarienDell-5400/releases/download/v0.1.0.4/SarienElan-0.1.0.4-x64.zip). Tested on Windows 10 x64 build 19044. **Windows Test Mode required.**
+
+Run `./build.ps1` here with PowerShell 7, Python 3.11+, uv and VS 2022 C++ x64 tools. Tests run automatically. Unsigned output goes to `build/touchpad/unsigned` at the repository root.

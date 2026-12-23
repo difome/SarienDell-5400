@@ -3,4 +3,4 @@
 *.sys binary
 *.cat binary
 *.ps1 text eol=crlf
-release/**/*.inf binary
+touchpad/release/**/*.inf binary

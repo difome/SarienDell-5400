@@ -25,6 +25,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="driver.c"/>
+    <ClInclude Include="..\types.h"/>
     <ClInclude Include="..\elan.h"/><ClInclude Include="..\ptp.h"/>
     <ClInclude Include="..\init.h"/><ClInclude Include="..\reports.h"/>
   </ItemGroup>

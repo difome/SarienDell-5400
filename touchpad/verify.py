@@ -1,7 +1,7 @@
 """Static PE checks only. Never load the driver."""
 from pathlib import Path
 import sys, hashlib
-root=Path(__file__).resolve().parent/'build'
+root=Path(__file__).resolve().parents[1]/'build'
 sys.path.insert(0,str(root/'inspect'))
 import pefile
 

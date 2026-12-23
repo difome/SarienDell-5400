@@ -1,6 +1,6 @@
 from pathlib import Path
 import hashlib, zipfile, urllib.request
-root=Path(__file__).resolve().parent/'build'
+root=Path(__file__).resolve().parents[1]/'build'
 root.mkdir(exist_ok=True)
 v='10.0.26100.6584'
 for key,sha in [('sdk.cpp','5D31B38205BDD9AC761B4CB39FBBC6B7209B01C11194324AFC674D7D119483A0'),

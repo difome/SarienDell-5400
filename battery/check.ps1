@@ -6,7 +6,7 @@ try {
         uv pip install --target build/tool ziglang==0.13.0
         if ($LASTEXITCODE) { throw 'Zig setup failed' }
     }
-    & $zig cc -std=c11 -Wall -Wextra -Werror power/probe.c -o build/power-probe.exe -luser32 -lpowrprof -lcfgmgr32
+    & $zig cc -std=c11 -Wall -Wextra -Werror battery/probe.c -o build/power-probe.exe -luser32 -lpowrprof -lcfgmgr32
     if ($LASTEXITCODE) { throw 'Power probe build failed' }
     Get-PnpDevice -PresentOnly | Where-Object InstanceId -Match '^ACPI\\(ACPI0003|PNP0C0A|PNP0C09)\\' |
         Format-Table Status,InstanceId,FriendlyName
