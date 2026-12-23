@@ -1,0 +1,41 @@
+"""Assemble release archives from an explicit list of files."""
+import hashlib
+import json
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "build/dist"
+OUT.mkdir(parents=True, exist_ok=True)
+launch = ["Install.cmd", "install.ps1", "README.md"]
+common = ["tools/install-driver.ps1", "tools/sign.ps1", "tools/packages.json"]
+
+
+def archive(name, paths):
+    with ZipFile(OUT / (name + ".zip"), "w") as z:
+        for dest, src in sorted(paths.items()):
+            data = (ROOT / src).read_bytes()
+            if src.endswith((".cmd", ".ps1")):
+                data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            z.writestr(ZipInfo(dest), data, compress_type=ZIP_DEFLATED)
+    print(name)
+
+
+all_files = {p: p for p in launch + common}
+for item in json.loads((ROOT / "tools/packages.json").read_text()):
+    project, version, name = (item[k] for k in ("project", "version", "name"))
+    extra = {"brightness": ["configure.ps1", "check.ps1"]}
+    single = {p: p for p in common}
+    for p in launch + extra.get(project, []):
+        single[p] = f"{project}/{p}"
+    for ext in ("inf", "cat", "sys"):
+        filename = (name.lower() if ext == "cat" else name) + "." + ext
+        path = f"{project}/release/{version}-x64/{filename}"
+        if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != item[ext].lower():
+            raise ValueError(path)
+        single[filename] = path
+    archive(f"{name}-{version}-x64", single)
+    all_files.update({p: p for p in single.values()})
+for p in launch + ["packages.json", "CommandCenter.ps1", "CommandCenter.cmd"]:
+    all_files["intel/" + p] = "intel/" + p
+archive("SarienDell-5400-Setup-x64", all_files)

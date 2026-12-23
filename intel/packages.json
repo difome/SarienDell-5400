@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ethernet",
+    "name": "Intel I219-V",
+    "version": "12.19.1.37",
+    "device": "PCI\\VEN_8086&DEV_15BE&SUBSYS_00008086",
+    "inf": "e1d68x64.inf",
+    "infHash": "D72AEB738464CC1FDC405FD6E229AFDAFE2896C9673C53DDC0B3CB18E3FA1399",
+    "url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2021/08/96e05ec5-1a8e-4186-a306-d0257a60a4cc_7fb045c6014981d3d67c6293ff786b3b54dd4632.cab",
+    "sha256": "1EF3D0F12142209D29E23D7F51AB6BD267CBCB7B6E62EC1DA62FCCE84069D659"
+  },
+  {
+    "id": "wifi",
+    "name": "Intel Wireless-AC 9560",
+    "version": "23.150.0.4",
+    "device": "PCI\\VEN_8086&DEV_9DF0&SUBSYS_40308086",
+    "inf": "netwtw08.inf",
+    "infHash": "FCD8C9A001A079BA8BE35428FB5269814BF50CDB843088C883138A05CC7B1F74",
+    "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2025/06/8fd0ed4f-1b01-4f74-a105-62763ea00437_22d9377c5505f97e2f4670b034ec62c0cc9cabf5.cab",
+    "sha256": "4D168A727ACFB1212D98E33746E92A65B33B66AF831D375620A28C1D51CA36C7"
+  },
+  {
+    "id": "bt",
+    "name": "Intel Bluetooth",
+    "version": "23.90.0.8",
+    "device": "USB\\VID_8087&PID_0AAA",
+    "inf": "ibtusb.inf",
+    "infHash": "6335C652E4C8975060B0AC95813689B9A61521D6FACA5D92A1DB464638826CD1",
+    "url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2024/10/7ef84e66-2a3e-46a2-ae8d-04ce90dc7f1a_c296c4fd97607b052181051754c5c9305a999811.cab",
+    "sha256": "4ACF948F26205E712A0DDEA972D7277808DDCBEB7D17B753E5AEEF2FE591B1C1"
+  },
+  {
+    "id": "buttons",
+    "name": "Intel Virtual Buttons",
+    "version": "1.1.1.22",
+    "device": "ACPI\\INT33D6",
+    "inf": "virtualbuttons.inf",
+    "infHash": "5EDF9345D0804D3DB9E151B55451DB18FE67E8AA61B5B14C9782779677A2F2C6",
+    "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2017/05/be62816e-7061-4bfb-b735-ba014273da6e_1fb959bfb9e420070e39a09833a9860d7568a788.cab",
+    "sha256": "93855627C716E657C6FEF166A6CE8B41868BB107AABF0D8C243271285DA7F3DD"
+  },
+  {
+    "id": "gpu",
+    "name": "Intel UHD 620",
+    "version": "31.0.101.2140",
+    "device": "PCI\\VEN_8086&DEV_3EA0&SUBSYS_22128086",
+    "inf": "iigd_dch.inf",
+    "infHash": "F02A65501646827AD64F59EE87AF84FBBA47C80239AA791C4F2265C2186F17EA",
+    "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2026/07/3a096ae9-ade4-4d8d-bce9-c29a1bac226f_b72f7fdf609f301b1a1a78f27bb29e704dac450a.cab",
+    "sha256": "8FD0C20E165132CD5642B85B8FEDE46E670075D29C8E30CA94F76FE48A38EE0D"
+  }
+]

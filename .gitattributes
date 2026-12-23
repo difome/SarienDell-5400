@@ -7,3 +7,4 @@ touchpad/release/**/*.inf binary
 battery/release/**/*.inf binary
 brightness/release/**/*.inf binary
 keys/release/**/*.inf binary
+*.cmd text eol=crlf
