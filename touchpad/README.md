@@ -1,6 +1,6 @@
 # SarienElan
 
-Precision Touchpad for Dell Latitude 5400 Chromebook Enterprise (Sarien, ELAN0000).
+Precision Touchpad for Dell Latitude 5400 Chromebook (Sarien, ELAN0000).
 
 Extract the ZIP and run `Install.cmd`. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
 

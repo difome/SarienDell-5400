@@ -1,4 +1,15 @@
-# Dell Latitude 5400 Chromebook Enterprise (Sarien)
+# Dell Latitude 5400 Chromebook (Sarien)
+
+![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.2.1](https://img.shields.io/badge/Release-1.2.1-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.2.1)
+
+## Compatibility
+
+> [!WARNING]
+> **Chromebook only.** The standard Dell Latitude 5400 uses different hardware and firmware. Do not install this package on it.
+
+The [Chromium device list](https://new.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/) calls this model **Dell Latitude 5400 Chromebook Enterprise**. A personal Chromebook can match even if its label just says Chromebook. Setup checks the hardware and BIOS. It does not require enterprise enrollment.
+
+Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. The keyboard installer also requires Windows 10 x64 build **19044**.
 
 ## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.2.1/SarienDell-5400-Setup-x64.zip)
 

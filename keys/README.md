@@ -1,6 +1,6 @@
 # SarienKeys
 
-Dell Latitude 5400 Chromebook Enterprise (Sarien), Windows 10 x64 build 19044. **Windows Test Mode required.**
+Dell Latitude 5400 Chromebook (Sarien), Windows 10 x64 build 19044. **Windows Test Mode required.**
 
 Extract the ZIP and run `Install.cmd`. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
 

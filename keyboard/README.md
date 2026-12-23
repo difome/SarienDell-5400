@@ -1,6 +1,6 @@
 # SarienI8042 22.0.0.2
 
-Dell Latitude 5400 Chromebook Enterprise, Windows 10 x64 build 19044, Google_Sarien.12200.222.0. Keep Test Mode enabled.
+Dell Latitude 5400 Chromebook (Sarien), Windows 10 x64 build 19044, Google_Sarien.12200.222.0. Keep Test Mode enabled.
 
 Extract the full ZIP and run **Install.cmd**. On a fresh system setup stages the signed package and creates one root device only when no conflicting i8042 owner is detected. Keep a spare keyboard available. For a planned upgrade from 21.59.40.755 or 22.0.0.1 connect a USB keyboard and use `./install.ps1 -ReplaceExisting` in Windows PowerShell 5.1. Preview with `./install.ps1 -CheckOnly`.
 

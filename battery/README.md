@@ -1,6 +1,6 @@
 # SarienPack
 
-Battery driver for Dell Latitude 5400 Chromebook Enterprise (Sarien), BIOS `Google_Sarien.12200.222.0` only. Reads battery data through ACPI when Windows does not expose BAT0.
+Battery driver for Dell Latitude 5400 Chromebook (Sarien), BIOS `Google_Sarien.12200.222.0` only. Reads battery data through ACPI when Windows does not expose BAT0.
 
 Extract the ZIP and run `Install.cmd`. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
 
