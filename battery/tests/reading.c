@@ -40,9 +40,48 @@ static void cache_tests(void){
     assert(sample_pack(&c,80000,fetch,&f,&s)==0 && !c.valid);
     puts("PASS steady AC 210 vs 300 field reads/min, voltage, ID, AC/DC, torn data, removal");
 }
+static void idle_tests(void){
+    Fake f={{1,1,0,0,0,12000,3000,3000,4000,11000,42,99,1},0,-1,0};
+    PackCache c={0};
+    Sample s={0};
+    for(unsigned i=0;i<20;i++){
+        f.v[BCVL]=12000+i;
+        int skip=idle_unchanged(&c,3000*i,fetch,&f);
+        assert(skip==(i%5!=0));
+        if(!skip)assert(sample_pack(&c,3000*i,fetch,&f,&s)==1);
+        assert(s.voltage==12000+i-i%5);
+    }
+    assert(f.calls==98);
+    f.v[ACEX]=0; f.v[BCST]=1; f.v[BCCL]=65536-300;
+    assert(!idle_unchanged(&c,58000,fetch,&f) && !c.valid);
+    assert(sample_pack(&c,58000,fetch,&f,&s)==1 && s.state==Draining);
+    assert(!idle_unchanged(&c,61000,fetch,&f));
+    f.v[ACEX]=1; f.v[BCCL]=0;
+    for(unsigned i=0;i<3;i++){
+        f.v[BCST]=0;
+        assert(sample_pack(&c,62000,fetch,&f,&s)==1);
+        f.v[BCST]=1u<<i;
+        assert(!idle_unchanged(&c,65000,fetch,&f) && !c.valid);
+    }
+    f.v[BCST]=0;
+    assert(sample_pack(&c,70000,fetch,&f,&s)==1);
+    f.fail=BCST;
+    assert(!idle_unchanged(&c,73000,fetch,&f) && !c.valid);
+    f.fail=-1;
+    assert(sample_pack(&c,76000,fetch,&f,&s)==1);
+    f.v[BTEX]=0;
+    assert(!idle_unchanged(&c,79000,fetch,&f) && !c.valid);
+    assert(sample_pack(&c,79000,fetch,&f,&s)==0);
+    f.v[BTEX]=1;
+    assert(sample_pack(&c,82000,fetch,&f,&s)==1);
+    c.valid=0;
+    assert(!idle_unchanged(&c,82050,fetch,&f));
+    puts("PASS idle AC 98 vs 210 reads/min, 15 s refresh, DC, charge, critical, removal, errors and resume");
+}
 int main(void)
 {
     cache_tests();
+    idle_tests();
     Word empty_bank[FieldCount]={1,1,0};
     assert(needs_first_pack(empty_bank));
     for (unsigned i=0;i<=BCCY;i++) {

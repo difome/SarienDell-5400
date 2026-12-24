@@ -4,7 +4,7 @@ Dell Latitude 5400 Chromebook (Sarien), CMN14E6, Google_Sarien.12200.222.0. Test
 
 Extract the full ZIP and open the `brightness` folder. Run `Install.cmd` there. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
 
-[Download the complete setup ZIP](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.3/SarienDell-5400-Setup-x64.zip). The Windows slider controls the Intel backlight at 20, 40, 60, 80 and 100%. SarienI8042 22.0.0.3 handles F5 and F6 directly. Use [SarienKeys](../keys/) only for the legacy keyboard.
+[Download the complete setup ZIP](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.4/SarienDell-5400-Setup-x64.zip). The Windows slider controls the Intel backlight at 20, 40, 60, 80 and 100%. SarienI8042 22.0.0.3 handles F5 and F6 directly. Use [SarienKeys](../keys/) only for the legacy keyboard.
 
 Setup registers SarienPanel-Startup and initializes brightness once. The previous persistent override could leave the slider moving without changing the backlight after reboot. Run `./check.ps1` and verify the physical light.
 

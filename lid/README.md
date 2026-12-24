@@ -1,6 +1,6 @@
 # SarienLid 0.1.0.2
 
-Dell Latitude 5400 Chromebook Enterprise (Sarien), Google_Sarien.12200.222.0, Windows 10 x64 build 19044. Windows Test Mode required for the test-signed driver. Included in [full setup](../README.md). For this component alone, extract the whole ZIP and run `lid\Install.cmd` from the Windows desktop. Preview with `./install.ps1 -CheckOnly` inside the lid folder.
+Dell Latitude 5400 Chromebook Enterprise (Sarien), Google_Sarien.12200.222.0, tested on Windows 10 x64 build 19044. Windows Test Mode required for the test-signed driver. Included in [full setup](../README.md). For this component alone, extract the whole ZIP and run `lid\Install.cmd` from the Windows desktop. Preview with `./install.ps1 -CheckOnly` inside the lid folder.
 
 Setup applies lid close (stay awake) and open (display on) to the active plan on AC and battery. It leaves idle timeouts alone. The task is linked to the signed-in desktop user. Shut down before transport.
 

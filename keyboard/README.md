@@ -2,7 +2,7 @@
 
 Version 22.0.0.3 polls every 1 ms while typing or holding keys and every 3 ms after 300 ms of inactivity.
 
-Dell Latitude 5400 Chromebook (Sarien), Windows 10 x64 build 19044, Google_Sarien.12200.222.0. Keep Test Mode enabled.
+Dell Latitude 5400 Chromebook (Sarien), tested on Windows 10 x64 build 19044, Google_Sarien.12200.222.0. Keep Test Mode enabled.
 
 Extract the full ZIP, open `keyboard` and run **Install.cmd** there. On a fresh system setup stages the signed package and creates one root device only when no conflicting i8042 owner is detected. Keep a spare keyboard available. For a planned upgrade from 21.59.40.755, 22.0.0.1 or 22.0.0.2 connect a USB keyboard and use `./install.ps1 -ReplaceExisting` in Windows PowerShell 5.1. Preview with `./install.ps1 -CheckOnly`.
 

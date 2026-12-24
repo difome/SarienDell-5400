@@ -1,6 +1,6 @@
 # Dell Latitude 5400 Chromebook (Sarien)
 
-![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.4.3](https://img.shields.io/badge/Release-1.4.3-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.4.3)
+![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.4.4](https://img.shields.io/badge/Release-1.4.4-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.4.4)
 
 > [!IMPORTANT]
 > **The custom Sarien drivers only work with Windows Test Mode enabled.** Keep it on after installation. The Intel packages use their own vendor signatures.
@@ -12,11 +12,17 @@
 
 The [Chromium device list](https://new.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/) calls this model **Dell Latitude 5400 Chromebook Enterprise**. A personal Chromebook can match even if its label just says Chromebook. Setup checks the hardware and BIOS. It does not require enterprise enrollment.
 
-Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. Use Windows 10 x64 build **19044**. Full setup targets the **i5-8265U** with 4 cores and 8 threads, without a hypervisor.
+Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. Testing used Windows 10 x64 build **19044**. The keyboard, CPU and lid installers do not require a specific build. The shared driver and Intel installers still require build 19041 or later. Other builds have not been tested here. Full setup targets the **i5-8265U** with 4 cores and 8 threads, without a hypervisor.
 
-## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.3/SarienDell-5400-Setup-x64.zip)
+## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.4/SarienDell-5400-Setup-x64.zip)
 
-### Changes in 1.4.3
+### Changes in 1.4.4
+
+**SarienPack 0.3.0.10** checks the power source, battery presence and charging state every three seconds. On steady AC power with an idle battery it refreshes voltage and remaining capacity every 15 seconds. Charging, discharging or a change in power source triggers the full polling path. See the [battery guide](battery/README.md) for measurements and limitations.
+
+**Keyboard, CPU and lid setup** no longer requires an exact match to Windows build 19044. The hardware, firmware, 64-bit and Test Mode checks remain in place.
+
+### CPU policy introduced in 1.4.3
 
 **SarienCpu 0.1.0.9** responds sooner to short bursts of work on AC power. As the CPU cools, the driver can raise the performance limit in stages instead of staying at 2.2 GHz until the processor reaches 69 °C. The 80 °C fallback and battery policy remain in place. See the [CPU guide](cpu/README.md) for thresholds and test results.
 
@@ -24,7 +30,7 @@ Full setup upgrades SarienCpu 0.1.0.2, 0.1.0.3 and 0.1.0.6. To update just the C
 
 ### Touchpad and battery recovery included since 1.4.1
 
-Two drivers can recover from specific startup failures using the Sarien embedded controller (EC). SarienPack selects battery 1 when firmware reports a single battery with all-zero telemetry. SarienElan disables PS/2 mouse emulation if I²C probing and wake both fail with device data errors. These operations write fixed values through ACPI. They restored readings and input on one laptop. Reboot recovery and battery-only operation still need validation.
+Two drivers can recover from specific startup failures using the Sarien embedded controller (EC). SarienPack selects battery 1 when firmware reports a single battery with all-zero telemetry. SarienElan disables PS/2 mouse emulation if I²C probing and wake both fail with device data errors. These operations write fixed values through ACPI. They restored readings and input on one laptop. Cold boot and extended battery-only operation still need validation.
 
 ### First installation on clean Windows
 
@@ -58,7 +64,7 @@ To leave Test Mode, first replace or remove the test-signed drivers and verify t
 | [Adaptive CPU policy](cpu/) | 0.1.0.9 | Edge Speedometer 3.1 on AC, scores of 10.6 and 10.0 with a peak of 79 °C |
 | [Keyboard](keyboard/) | 22.0.0.3 | Typing, key release and both F5 modes |
 | [Precision Touchpad](touchpad/) | 0.1.0.7 | Precision mode, interrupts and decoded input |
-| [Battery](battery/) | 0.3.0.9 | Charge level and voltage on AC |
+| [Battery](battery/) | 0.3.0.10 | Charge, voltage, AC disconnect and reconnect, charging and idle states |
 | [Lid switch](lid/) | 0.1.0.2 | Screen off and back on after sign-in on AC |
 | [Display brightness](brightness/) | 0.1.0.4 | Windows slider from 20 to 100% |
 | [Intel UHD 620](intel/) | 31.0.101.2140 | Active display driver |

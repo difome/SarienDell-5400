@@ -130,9 +130,12 @@ VOID Poll(WDFTIMER timer)
 {
     Pack *p=GetPack((WDFDEVICE)WdfTimerGetParentObject(timer));
     if (!InterlockedCompareExchange(&p->running,0,0)) return;
-    Sample next={0};
-    int ok=ReadPack(p,&next);
-    if (Update(p,ok,&next) && p->port) (void)BatteryClassStatusNotify(p->port);
+    int ok=1;
+    if (!idle_unchanged(&p->cache,KeQueryInterruptTime()/10000,Fetch,p)) {
+        Sample next={0};
+        ok=ReadPack(p,&next);
+        if (Update(p,ok,&next) && p->port) (void)BatteryClassStatusNotify(p->port);
+    }
     if (InterlockedCompareExchange(&p->running,0,0))
         WdfTimerStart(timer,WDF_REL_TIMEOUT_IN_MS(ok<0?10000:3000));
 }

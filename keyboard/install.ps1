@@ -42,8 +42,7 @@ function Confirm-Port {
 }
 $pc = Get-CimInstance Win32_ComputerSystem
 if ($pc.Manufacturer -ne 'Dell Inc.' -or $pc.Model -ne 'Sarien' -or
-    (Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion -ne 'Google_Sarien.12200.222.0' -or
-    [Environment]::OSVersion.Version.Build -ne 19044) { throw 'Expected Sarien with tested BIOS and Windows 10 build 19044' }
+    (Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion -ne 'Google_Sarien.12200.222.0') { throw 'Expected Sarien with tested BIOS' }
 if ((Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control' SystemStartOptions) -notmatch '(^|\s)TESTSIGNING(\s|$)') { throw 'Test Mode required' }
 Confirm-Files $source
 Confirm-Port

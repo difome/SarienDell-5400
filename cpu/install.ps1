@@ -12,10 +12,9 @@ $pc=Get-CimInstance Win32_ComputerSystem
 $cpu=Get-CimInstance Win32_Processor
 if ($pc.Model -ne 'Sarien' -or $pc.Manufacturer -ne 'Dell Inc.' -or
     (Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion -ne 'Google_Sarien.12200.222.0' -or
-    (Get-CimInstance Win32_OperatingSystem).BuildNumber -ne '19044' -or
     ![Environment]::Is64BitProcess -or $pc.HypervisorPresent -or
     $cpu.Name -notmatch 'i5-8265U' -or $cpu.NumberOfCores -ne 4 -or $cpu.NumberOfLogicalProcessors -ne 8) {
-    throw 'Requires Sarien i5-8265U, matching firmware and Windows 10 x64 build 19044 without a hypervisor.'
+    throw 'Requires Sarien i5-8265U, matching firmware and 64-bit Windows without a hypervisor.'
 }
 if ((Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control' SystemStartOptions) -notmatch '(^|\s)TESTSIGNING(\s|$)') {
     throw 'Windows Test Mode required.'

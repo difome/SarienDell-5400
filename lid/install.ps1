@@ -13,8 +13,8 @@ $hashes=@{
 $pc=Get-CimInstance Win32_ComputerSystem
 if($pc.Model -ne 'Sarien' -or $pc.Manufacturer -ne 'Dell Inc.' -or
     (Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion -ne 'Google_Sarien.12200.222.0' -or
-    ![Environment]::Is64BitProcess -or [Environment]::OSVersion.Version.Build -ne 19044){
-    throw 'Expected Sarien, tested firmware and Windows 10 x64 build 19044'
+    ![Environment]::Is64BitProcess){
+    throw 'Expected Sarien, tested firmware and 64-bit Windows'
 }
 if((Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control' SystemStartOptions) -notmatch '(^|\s)TESTSIGNING(\s|$)'){throw 'Test Mode required'}
 foreach($file in $hashes.Keys){

@@ -1,12 +1,11 @@
 #pragma once
 #include "reading.h"
 
-/* One passive reader. The adapter, presence, slot, state, current, voltage,
- * remaining capacity and serial are always live. Never cache across resume. */
+/* A single passive timer owns this cache. Invalidate before resume. */
 typedef unsigned long long PackTime;
 typedef struct {
     Word data[FieldCount];
-    PackTime stamp;
+    PackTime stamp, lastSample;
     int valid;
 } PackCache;
 typedef int (*FieldReader)(void *,enum Field,Word *);
@@ -36,7 +35,22 @@ static int sample_pack(PackCache *cache,PackTime now,FieldReader read,void *arg,
             for (unsigned i=0;i<FieldCount;i++) cache->data[i]=v[i];
             cache->stamp=now;
         }
+        cache->lastSample=now;
         cache->valid=1;
     }
     return ok;
+}
+
+/* Poll the adapter, presence and status every tick. Only skip the rest
+ * after a validated idle AC sample. Never publish a partial snapshot. */
+static int idle_unchanged(PackCache *cache,PackTime now,FieldReader read,void *arg)
+{
+    if (!cache->valid || now-cache->lastSample>=15000 ||
+        now-cache->stamp>=30000) return 0;
+    Word ac,present,state;
+    if (read(arg,ACEX,&ac) && ac==1 &&
+        read(arg,BTEX,&present) && present==1 &&
+        read(arg,BCST,&state) && state==0) return 1;
+    cache->valid=0;
+    return 0;
 }
