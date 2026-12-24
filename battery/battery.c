@@ -9,6 +9,9 @@
 typedef struct {
     Firmware fw;
     PackCache cache;
+    Word fields[BCCY+1];
+    ULONG failed;
+    NTSTATUS readError;
     WDFTIMER timer;
     WDFWAITLOCK gate;
     KSPIN_LOCK lock;
@@ -45,14 +48,80 @@ static WCHAR pathStorage[512];
 static int Fetch(void *context,enum Field field,Word *value)
 {
     ULONG raw=0;
-    if (ReadField((Firmware *)context,field,&raw)!=STATUS_SUCCESS) return 0;
+    Pack *p=context;
+    NTSTATUS st=ReadField(&p->fw,field,&raw);
+    if (st!=STATUS_SUCCESS) {
+        if (field<=BCCY) {p->failed=(ULONG)field;p->readError=st;}
+        return 0;
+    }
+    if (field<=BCCY) p->fields[field]=raw;
     *value=raw;
     return 1;
 }
 
 static int ReadPack(Pack *p,Sample *result)
 {
-    return sample_pack(&p->cache,KeQueryInterruptTime()/10000,Fetch,&p->fw,result);
+    return sample_pack(&p->cache,KeQueryInterruptTime()/10000,Fetch,p,result);
+}
+
+/* Startup only. Never log the pack serial number or manufacture date. */
+static NTSTATUS StartError(WDFDEVICE dev,ULONG phase,NTSTATUS st)
+{
+    Pack *p=GetPack(dev);
+    ULONG bytes=sizeof(p->fields)+2*sizeof(ULONG);
+    PIO_ERROR_LOG_PACKET e=IoAllocateErrorLogEntry(WdfDeviceWdmGetDeviceObject(dev),
+        (UCHAR)(sizeof(IO_ERROR_LOG_PACKET)+bytes));
+    if(e) {
+        e->ErrorCode=IO_ERR_DRIVER_ERROR;
+        e->FinalStatus=st;
+        e->UniqueErrorValue=phase;
+        e->DumpDataSize=(USHORT)bytes;
+        e->DumpData[0]=phase;
+        e->DumpData[1]=p->failed;
+        RtlCopyMemory(e->DumpData+2,p->fields,sizeof p->fields);
+        IoWriteErrorLogEntry(e);
+    }
+    return st;
+}
+
+/* Sarien DSDT BSEL={3,0xff,WR}, BAT0._UID=1. W and ECRW are
+   serialized by firmware. BATM does not cover the subsequent sample.
+   Only this exact selector is allowed and no values come from callers. */
+static NTSTATUS FirstPackStatus(Pack *p)
+{
+    Firmware *f=&p->fw;
+    ULONG present=0,second=1;
+    NTSTATUS st=ReadField(f,BTEX,&present);
+    if (!NT_SUCCESS(st)) return st;
+    st=ReadField(f,P3B2,&second);
+    if (!NT_SUCCESS(st)) return st;
+    if (present!=1 || second!=0 || !needs_first_pack(p->fields))
+        return STATUS_DEVICE_NOT_READY;
+    static const ULONG bsel[]={3,0xff,1};
+    ULONG storage[13]={0},reply=MAXULONG;
+    PACPI_EVAL_INPUT_BUFFER_COMPLEX_V1 in=(PVOID)storage;
+    C_ASSERT(sizeof(ACPI_METHOD_ARGUMENT_V1)==8);
+    C_ASSERT(FIELD_OFFSET(ACPI_EVAL_INPUT_BUFFER_COMPLEX_V1,Argument)==16);
+    in->Signature=ACPI_EVAL_INPUT_BUFFER_COMPLEX_SIGNATURE_V1;
+    RtlCopyMemory(in->MethodName,"W___",4);
+    in->ArgumentCount=2;
+    PACPI_METHOD_ARGUMENT_V1 pkg=in->Argument;
+    pkg->Type=ACPI_METHOD_ARGUMENT_PACKAGE_EX;
+    pkg->DataLength=24;
+    PACPI_METHOD_ARGUMENT_V1 a=(PVOID)pkg->Data;
+    for (unsigned i=0;i<RTL_NUMBER_OF(bsel);i++) {
+        a[i].Type=ACPI_METHOD_ARGUMENT_INTEGER;
+        a[i].DataLength=4;
+        a[i].Argument=bsel[i];
+    }
+    PACPI_METHOD_ARGUMENT_V1 slot=a+3;
+    slot->Type=ACPI_METHOD_ARGUMENT_INTEGER;
+    slot->DataLength=4;
+    slot->Argument=1;
+    in->Size=36;
+    st=Call(f,IOCTL_ACPI_EVAL_METHOD_V1,in,sizeof storage,&reply,1);
+    if (!NT_SUCCESS(st)) return st;
+    return reply==0 ? STATUS_SUCCESS : STATUS_DEVICE_PROTOCOL_ERROR;
 }
 
 #include "callbacks.h"
@@ -165,18 +234,46 @@ NTSTATUS Initialize(WDFDEVICE device)
         {0xbc,0xf7,0,0xaa,0,0xb7,0xb3,0x2a}};
     PWSTR paths=NULL;
     NTSTATUS check=IoGetDeviceInterfaces(&batteryId,NULL,0,&paths);
-    if (!NT_SUCCESS(check)) return check;
+    if (!NT_SUCCESS(check)) return StartError(device,1,check);
     if (paths) {
         BOOLEAN conflict=*paths!=0;
         ExFreePool(paths);
-        if (conflict) return STATUS_OBJECT_NAME_COLLISION;
+        if (conflict) return StartError(device,2,STATUS_OBJECT_NAME_COLLISION);
     }
-    NTSTATUS st=Connect(device,&p->fw);
-    if (!NT_SUCCESS(st)) return st;
+    NTSTATUS st;
     Sample initial={0};
-    if (ReadPack(p,&initial)!=1) {
-        Disconnect(&p->fw);
-        return STATUS_DEVICE_NOT_READY;
+    ULONGLONG start=KeQueryInterruptTime();
+    for (unsigned attempt=0;;attempt++) {
+        p->failed=MAXULONG;
+        p->readError=STATUS_SUCCESS;
+        RtlFillMemory(p->fields,sizeof p->fields,0xff);
+        p->cache.valid=0;
+        st=Connect(device,&p->fw);
+        ULONG phase=3;
+        if (NT_SUCCESS(st)) {
+            int valid=ReadPack(p,&initial);
+            if (!attempt && valid<0 && p->readError==STATUS_SUCCESS &&
+                needs_first_pack(p->fields)) {
+                NTSTATUS selectStatus=FirstPackStatus(p);
+                if (!NT_SUCCESS(selectStatus)) StartError(device,7,selectStatus);
+                /* Use only a new, fully validated sample for Windows. */
+                p->cache.valid=0;
+                p->failed=MAXULONG;
+                p->readError=STATUS_SUCCESS;
+                RtlFillMemory(p->fields,sizeof p->fields,0xff);
+                valid=ReadPack(p,&initial);
+            }
+            if (valid==1) break;
+            Disconnect(&p->fw);
+            phase=valid==0 ? 4 : 5;
+            st=p->readError==STATUS_SUCCESS ? STATUS_DEVICE_NOT_READY : p->readError;
+        }
+        if (attempt>=2 || KeQueryInterruptTime()-start>=10000000ULL ||
+            (phase==3 && st!=STATUS_DEVICE_NOT_READY && st!=STATUS_NO_SUCH_DEVICE))
+            return StartError(device,phase,st);
+        LARGE_INTEGER delay;
+        delay.QuadPart=WDF_REL_TIMEOUT_IN_MS(attempt ? 350 : 100);
+        KeDelayExecutionThread(KernelMode,FALSE,&delay);
     }
     Update(p,1,&initial);
     p->wmi.QueryWmiRegInfo=Registration;
@@ -197,7 +294,7 @@ NTSTATUS Initialize(WDFDEVICE device)
     st=BatteryClassInitializeDevice((PBATTERY_MINIPORT_INFO)&port,&p->port);
     if (!NT_SUCCESS(st)) p->port=NULL;
     WdfWaitLockRelease(p->gate);
-    if (!NT_SUCCESS(st)) {Disconnect(&p->fw);return st;}
+    if (!NT_SUCCESS(st)) {Disconnect(&p->fw);return StartError(device,6,st);}
     p->registered=NT_SUCCESS(IoWMIRegistrationControl(port.Fdo,WMIREG_ACTION_REGISTER));
     InterlockedExchange(&p->running,1);
     WdfTimerStart(p->timer,WDF_REL_TIMEOUT_IN_MS(3000));

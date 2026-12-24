@@ -43,6 +43,16 @@ static void cache_tests(void){
 int main(void)
 {
     cache_tests();
+    Word empty_bank[FieldCount]={1,1,0};
+    assert(needs_first_pack(empty_bank));
+    for (unsigned i=0;i<=BCCY;i++) {
+        Word old=empty_bank[i];
+        empty_bank[i]=2;
+        assert(!needs_first_pack(empty_bank));
+        empty_bank[i]=old;
+    }
+    empty_bank[BTEX]=0;
+    assert(!needs_first_pack(empty_bank));
     /* Synthetic vectors, not a captured pack. */
     Word v[FieldCount]={1,1,0,0,0,12000,3000,3000,4000,11000,42};
     Sample s;

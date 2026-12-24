@@ -1,6 +1,6 @@
 # How the Sarien drivers were developed
 
-All five custom Sarien drivers, the test programs and the setup scripts were developed with AI assistance from OpenAI Codex. The laptop owner supplied the hardware, reported faults and tested physical behavior. The work combined Linux driver examples, Windows driver documentation, firmware tables and measurements on one Dell Latitude 5400 Chromebook Enterprise. Intel and Microsoft supply their own software.
+The custom Sarien drivers, the test programs and the setup scripts were developed with AI assistance from OpenAI Codex. The laptop owner supplied the hardware, reported faults and tested physical behavior. The work combined Linux driver examples, Windows driver documentation, firmware tables and measurements on one Dell Latitude 5400 Chromebook Enterprise. Intel and Microsoft supply their own software.
 
 ## Evidence and limits
 
@@ -14,11 +14,15 @@ The SSDT identified ELAN0000 on I2C1 at address 0x2C. The initial SarienKit deco
 
 The first build failed with Code 39. After the driver loaded, basic movement and buttons worked before scrolling and the speed slider did. Microsoft's [sample descriptors](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/touchpad-sample-report-descriptors), [configuration collection](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/touchpad-configuration-collection) and [button usages](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/touchpad-buttons-report-level-usages) informed the [Precision Touchpad reports](touchpad/ptp.h). The owner verified both buttons, scrolling and cursor speed.
 
+Version 0.1.0.7 recovered a nonresponding touchpad after the one-byte probe, wake and reset all failed on the previous build. The fallback mirrors the laptop firmware's EC0._REG call to disable PS/2 mouse emulation. See [Sarien ACPI transport](firmware/acpi.h) and the [Wilco registration method](https://github.com/coreboot/coreboot/blob/4.20/src/ec/google/wilco/acpi/ec.asl). The local DSDT supplied the exact command. Windows reported Precision mode and the driver received interrupts and decoded frames. Automatic recovery on a later boot remains unverified.
+
 ## Battery
 
 Windows had an AC adapter but no native BAT0 device. The DSDT showed how the firmware selects the battery slot. [Linux battery](https://github.com/gregkh/linux/blob/v6.12.113/drivers/acpi/battery.c), [AC](https://github.com/gregkh/linux/blob/v6.12.113/drivers/acpi/ac.c) and [Wilco events](https://github.com/gregkh/linux/blob/v6.12.113/drivers/platform/chrome/wilco_ec/event.c) helped separate charge, AC presence and notifications. [Wilco charging policy](https://github.com/gregkh/linux/blob/v6.12.113/drivers/power/supply/wilco-charger.c) is outside the driver.
 
-An earlier power experiment caused a boot loop and a separate Battery Class crash was reported. This implementation started with [read-only diagnostics](battery/diagnostic.c). [ACPI calls](battery/acpi.h) use firmware methods including ESTA, EBST and EBIX, following the Windows [ACPI evaluation interface](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/acpiioct/ni-acpiioct-ioctl_acpi_eval_method). The [miniclass](battery/battery.c) polls and notifies [Battery Class](https://learn.microsoft.com/en-us/windows-hardware/drivers/battery/initializing-the-battery-class-device) on changes. Battery percentage and AC transitions were checked. Reported capacity reflects the worn test battery.
+An earlier power experiment caused a boot loop and a separate Battery Class crash was reported. The [diagnostic probe](battery/diagnostic.c) can invoke firmware methods that select a battery. The shipped driver reads fixed [ACPI fields](battery/acpi.h) using the Windows [ACPI evaluation interface](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/acpiioct/ni-acpiioct-ioctl_acpi_eval_method). The [miniclass](battery/battery.c) polls and notifies [Battery Class](https://learn.microsoft.com/en-us/windows-hardware/drivers/battery/initializing-the-battery-class-device) on changes. Battery percentage and AC transitions were checked. Reported capacity matched the Linux readings.
+
+Version 0.3.0.9 recovered from all-zero battery measurements by selecting the only present battery through EC0.W(BSEL, 1) during initialization. The firmware serializes the write. The driver then validates a new sample. See the [Wilco field descriptions](https://github.com/coreboot/coreboot/blob/4.20/src/ec/google/wilco/acpi/ec_ram.asl). Hardware testing of this version covered AC operation.
 
 ## Brightness
 
@@ -55,3 +59,7 @@ The stock ACPI lid produced no change notifications on the test Sarien. A read-o
 [Touchpad source](https://github.com/difome/SarienDell-5400/commit/ece88b8816640c3b3352716a4ba3d21543f006a1) → [tested package](https://github.com/difome/SarienDell-5400/commit/79234c81f8190e775b7b5974a23f32a5e0d9ccbd) → [power probe](https://github.com/difome/SarienDell-5400/commit/a781c5ee769d4cd1f30a90af4fa738f1f2a1d65b) → [battery](https://github.com/difome/SarienDell-5400/commit/260a4091d75a8cd1e396da279eae4f60d931e1d8) → [brightness probe](https://github.com/difome/SarienDell-5400/commit/87b320ffaaed5cdb49b86329f5d7baf8ed3346e1) → [panel](https://github.com/difome/SarienDell-5400/commit/5586de343e48994a22f57f5ca14ea8d8f5ecd87f) → [legacy keys](https://github.com/difome/SarienDell-5400/commit/6dc65d83dd7afcce3ea97e7340408b220470c793) → [installers](https://github.com/difome/SarienDell-5400/commit/b7ff7cae603b711c260d84d5f78c2ed49b8d4018) → [offline preparation](https://github.com/difome/SarienDell-5400/commit/a950c7d8734018c6812d6ed43a15f384973fe6d0) → [keyboard](https://github.com/difome/SarienDell-5400/commit/b72a1d08cd15f6f03462d4f1e42b84a011d4857e).
 
 [All commits](https://github.com/difome/SarienDell-5400/commits/main/) · [Releases](https://github.com/difome/SarienDell-5400/releases)
+
+## Publishing setup releases
+
+Keep only the latest setup tag on GitHub. Update the package manifest and version links, commit and push to main. Run `python tools/bundle.py`, extract the ZIP and run `install.ps1 -CheckOnly` on Sarien. Publish that tested archive with `python tools/publish.py setup-vX.Y.Z path/to/notes.md`. This command requires GitHub CLI access to the repository. It backs up prior setup tags under `rollback/`, checks the new release commit and downloaded SHA-256, then removes the older setup tags from origin. Publishing directly in the GitHub UI skips those checks and tag cleanup.

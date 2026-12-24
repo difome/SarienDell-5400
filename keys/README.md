@@ -4,7 +4,7 @@ Dell Latitude 5400 Chromebook (Sarien), Windows 10 x64 build 19044. **Windows Te
 
 Extract the full ZIP and open the `keys` folder. Run `Install.cmd` there. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
 
-[Download the complete setup ZIP](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.0/SarienDell-5400-Setup-x64.zip). Requires working [panel brightness](../brightness/) and the SarienI8042 consumer collection `18D1:5022 Col02`. Use only if F5 currently sends Brightness Up and F6 sends Full Screen. The filter maps them to Brightness Down and Brightness Up respectively.
+[Download the complete setup ZIP](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.1/SarienDell-5400-Setup-x64.zip). Requires working [panel brightness](../brightness/) and the SarienI8042 consumer collection `18D1:5022 Col02`. Use only if F5 currently sends Brightness Up and F6 sends Full Screen. The filter maps them to Brightness Down and Brightness Up respectively.
 
 Build with `./build.ps1` in PowerShell 7 with Python 3.11+, uv and VS 2022 C++ x64 tools. Tests run automatically. Unsigned output goes to `build/keys/unsigned`.
 

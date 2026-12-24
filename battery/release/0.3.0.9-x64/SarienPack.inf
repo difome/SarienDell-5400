@@ -1,0 +1,52 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=Battery
+ClassGuid={72631e54-78a4-11d0-bcf7-00aa00b7b32a}
+Provider=%Provider%
+DriverVer=12/24/2026,0.3.0.9
+CatalogFile=SarienPack.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Provider%=Models,NTamd64.10.0...19041
+
+[Models.NTamd64.10.0...19041]
+%Pack%=Pack,ACPI\VEN_GOOG&DEV_000D
+
+[SourceDisksNames]
+1=%Disk%,,,
+
+[SourceDisksFiles]
+SarienPack.sys=1
+
+[DestinationDirs]
+Pack.Copy=13
+
+[Pack.NT]
+CopyFiles=Pack.Copy
+Include=battery.inf
+Needs=Battery_Inst
+
+[Pack.Copy]
+SarienPack.sys
+
+[Pack.NT.Services]
+AddService=SarienPack,0x00000002,Pack.Service
+
+[Pack.Service]
+DisplayName=%Pack%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%13%\SarienPack.sys
+
+[Pack.NT.Wdf]
+KmdfService=SarienPack,Pack.Wdf
+
+[Pack.Wdf]
+KmdfLibraryVersion=1.31
+
+[Strings]
+Provider="Sarien local project"
+Pack="Dell Sarien Battery"
+Disk="Sarien battery x64"

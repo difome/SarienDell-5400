@@ -1,6 +1,6 @@
 # Dell Latitude 5400 Chromebook (Sarien)
 
-![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.4.0](https://img.shields.io/badge/Release-1.4.0-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.4.0)
+![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.4.1](https://img.shields.io/badge/Release-1.4.1-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.4.1)
 
 > [!IMPORTANT]
 > **The custom Sarien drivers only work with Windows Test Mode enabled.** Keep it on after installation. The Intel packages use their own vendor signatures.
@@ -14,7 +14,11 @@ The [Chromium device list](https://new.chromium.org/chromium-os/developer-librar
 
 Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. Use Windows 10 x64 build **19044**. Full setup targets the **i5-8265U** with 4 cores and 8 threads, without a hypervisor.
 
-## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.0/SarienDell-5400-Setup-x64.zip)
+## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.1/SarienDell-5400-Setup-x64.zip)
+
+### Changes in 1.4.1
+
+Two drivers now recover from specific startup failures using the Sarien embedded controller (EC). SarienPack selects battery 1 when firmware reports a single battery with all-zero telemetry. SarienElan disables PS/2 mouse emulation if I²C probing and wake both fail with device data errors. These operations write fixed values through ACPI. They restored readings and input on one laptop. Reboot recovery and battery-only operation still need validation.
 
 ### First installation on clean Windows
 
@@ -47,8 +51,8 @@ To leave Test Mode, first replace or remove the test-signed drivers and verify t
 | --- | --- | --- |
 | [Adaptive CPU policy](cpu/) | 0.1.0.3 | AC peaks of 3.75 GHz on one core and 3.40 GHz on two, 2.20 GHz under full load |
 | [Keyboard](keyboard/) | 22.0.0.3 | Typing, key release and both F5 modes |
-| [Precision Touchpad](touchpad/) | 0.1.0.4 | Pointer speed, scrolling and both buttons |
-| [Battery](battery/) | 0.3.0.5 | Charge level on AC |
+| [Precision Touchpad](touchpad/) | 0.1.0.7 | Precision mode, interrupts and decoded input |
+| [Battery](battery/) | 0.3.0.9 | Charge level and voltage on AC |
 | [Lid switch](lid/) | 0.1.0.2 | Screen off and back on after sign-in on AC |
 | [Display brightness](brightness/) | 0.1.0.4 | Windows slider from 20 to 100% |
 | [Intel UHD 620](intel/) | 31.0.101.2140 | Active display driver |

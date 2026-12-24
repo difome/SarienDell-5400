@@ -2,6 +2,13 @@
 /* DSDT EC0 descriptors in the same order as the read-only whitelist. */
 enum Field { ACEX, BTEX, P3B2, BCST, BCCL, BCVL, BCYL, BSFL, BSCL, BSVL, BCCY, BSSL, BSDL, FieldCount };
 typedef unsigned int Word;
+/* A zero-filled telemetry bank is distinct from an empty or missing pack. */
+static inline int needs_first_pack(const Word *v)
+{
+    if (v[ACEX]>1 || v[BTEX]!=1 || v[P3B2]!=0) return 0;
+    for (unsigned i=BCST;i<=BCCY;i++) if (v[i]!=0) return 0;
+    return 1;
+}
 typedef struct {
     Word state, remaining, voltage, design, full, cycles, step;
     int rate;

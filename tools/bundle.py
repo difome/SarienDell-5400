@@ -17,7 +17,7 @@ def archive(name, paths):
         for dest, src in sorted(paths.items()):
             data = (ROOT / src).read_bytes()
             if src == "SOURCES.md":
-                base = b"https://github.com/difome/SarienDell-5400/blob/setup-v1.4.0/"
+                base = b"https://github.com/difome/SarienDell-5400/blob/setup-v1.4.1/"
                 data = re.sub(rb"\]\(([\w./-]+\.(?:h|c|py|inf))\)",
                               lambda m: b"](" + base + m[1] + b")", data)
             if src.endswith((".md", ".py", ".json")):

@@ -5,7 +5,7 @@
 #include <string.h>
 
 typedef struct {
-    unsigned step,fail,corrupt,pattern,pressure;
+    unsigned step,fail,corrupt,pattern,pressure,retries,offline,elapsed;
 } FakeBus;
 
 static void delay(void *ctx) {
@@ -23,7 +23,7 @@ static int exchange(void *ctx,const uint8_t *tx,unsigned nt,uint8_t *rx,unsigned
     assert(nt==(i==2 ? 0u : nr ? 2u : 4u));
     if (nt) assert(le_word(tx)==reg[i]);
     if (nt==4) assert(le_word(tx+2)==(i==0?256u:i==7?1u:2048u));
-    if (bus->fail==i+1) return 0;
+    if (bus->fail==i+1 || bus->retries<bus->offline) return 0;
     if (nr) {
         unsigned v=reply[i]+(bus->corrupt==i+1);
         memset(rx,0,nr);
@@ -31,11 +31,31 @@ static int exchange(void *ctx,const uint8_t *tx,unsigned nt,uint8_t *rx,unsigned
     }
     return 1;
 }
+static void retry(void *ctx,unsigned ms) {
+    FakeBus *bus=ctx;
+    static const unsigned waits[]={30,100,250,500};
+    assert(bus->retries<4 && ms==waits[bus->retries]);
+    bus->elapsed+=ms;
+    bus->step=0;
+    bus->retries++;
+}
 static void init_tests(void) {
+    for(unsigned i=0;i<=5;i++) {
+        FakeBus b={.offline=i};
+        ElanInfo info={99,98,97};
+        assert(initialize_elan(&b,exchange,delay,&info,retry)==(i<5));
+        assert(b.retries==(i<5 ? i:4));
+        if(i<5) assert(info.length==34 && b.step==12);
+        else assert(info.length==99 && b.elapsed==880 && b.step==1);
+    }
+    FakeBus mismatch={.corrupt=7};
+    ElanInfo untouched={99,98,97};
+    assert(!initialize_elan(&mismatch,exchange,delay,&untouched,retry));
+    assert(mismatch.retries==2 && mismatch.step==7 && untouched.length==99);
     for(unsigned j=0;j<4;j++) {
         FakeBus b={.pattern=j==3 ? 65535u : j*256,.pressure=(j&1)*16};
         ElanInfo info={0};
-        assert(initialize_elan(&b,exchange,delay,&info) && b.step==12);
+        assert(initialize_elan(&b,exchange,delay,&info,NULL) && b.step==12);
         assert(info.length==(j==2 ? 39:34) && info.offset==((j&1)?0:25));
         assert(info.pattern==(j==3 ? 0 : j));
     }
@@ -43,11 +63,11 @@ static void init_tests(void) {
         if(j==2) continue;
         FakeBus b={.fail=j};
         ElanInfo info={99,98,97};
-        assert(!initialize_elan(&b,exchange,delay,&info) && b.step==j);
+        assert(!initialize_elan(&b,exchange,delay,&info,NULL) && b.step==j);
         assert(info.length==99 && info.offset==98 && info.pattern==97);
         if(j==3 || j==7 || j==10 || j==11) {
             FakeBus bad={.corrupt=j};
-            assert(!initialize_elan(&bad,exchange,delay,&info) && bad.step==j);
+            assert(!initialize_elan(&bad,exchange,delay,&info,NULL) && bad.step==j);
         }
     }
 }
