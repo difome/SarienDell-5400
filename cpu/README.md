@@ -1,36 +1,42 @@
 # SarienCpu
 
-**0.1.0.3** uses 25, 50 or 100 ms sampling on AC. Concentrated load, active boost or thermal pressure selects 25 ms. Power changes still signal the worker. Battery sampling stays at 200 ms.
+**0.1.0.6** uses 25, 50 or 100 ms sampling on AC. Concentrated load, active boost or thermal pressure selects 25 ms. Power changes still signal the worker. Battery sampling stays at 200 ms.
 
 Adaptive Intel Speed Shift driver for the Dell Latitude 5400 Chromebook (Sarien), i5-8265U, BIOS Google_Sarien.12200.222.0 and Windows 10 x64 build 19044. Tested on one laptop without a hypervisor.
 
 ## Install
 
 1. Read the [Test Mode instructions](../README.md) and keep Test Mode enabled.
-2. Extract the entire setup ZIP. Save your work and connect AC power.
+2. Extract the entire setup ZIP. Save your work and connect AC power. Have a USB mouse ready because Windows can briefly restart the touchpad controller.
 3. Open `cpu` and run `Install.cmd`. Approve elevation. Restart if Windows requests it.
 
 Included in full setup. Standalone installation uses the same hardware checks. Use `./install.ps1 -CheckOnly` in the CPU folder to check compatibility without installing. The package is test-signed. Setup verifies file hashes and removes temporary certificate trust. After certificate expiry, local signing requires network access.
 
 **HWP remains enabled until a hardware reset.** The driver requests automatic startup. It does not change firmware, package power limits or thermal protection. A full shutdown and power-on may be needed to return to the firmware defaults.
 
-## Adaptive policy 0.1.0.3
+## Adaptive policy 0.1.0.6
 
-The kernel worker reads APERF, MPERF and thermal status on the eight logical processors. It groups sibling pairs using the verified Sarien topology. With AC power and boost enabled the upper bound is 39 for one busy physical core, 38 for two and 22 for heavier loads. The driver reduces requests as the package heats up. Intel hardware selects the actual frequency. This custom policy differs from Linux intel_pstate and from the Windows inbox driver.
+The driver measures load across eight logical processors and groups them by physical core. On unrestricted AC power, the upper request is level 39 for one busy core and 38 for two. With three or four busy cores, the driver uses the following limits. Intel Speed Shift chooses the actual frequency.
 
-| AC load | Peak GHz | Max temperature |
-| --- | ---: | ---: |
-| One thread | 3.75 | 77 C |
-| Two physical cores | 3.40 | 71 C |
-| All eight threads | 2.20 | 69 C |
+| Multi-core conditions | Upper request |
+| --- | --- |
+| Cool start at 70 °C or below | 30 (about 3.0 GHz) |
+| 71–73 °C | Keep 30 if already at 30, otherwise 25 |
+| 74–77 °C | 25 (about 2.5 GHz) |
+| 78 °C or above, or selected power limits | 22 (about 2.2 GHz) |
+| 80 °C or above, invalid thermal data or critical flags | 16 (about 1.6 GHz) |
 
-Short tests on one laptop. The requested ceilings are not guaranteed clocks. No thermal or PL1 status was sampled. Windows requested a restart to finish installation. The new image and running service were verified before reboot. Cold boot and DC are untested.
+After a thermal fallback, the driver waits for several readings at or below 69 °C before allowing boost again. Battery policy is unchanged.
+
+Three 10-second zlib runs on AC averaged 2.49 GHz across eight threads after the first half-second of each run. Peak temperature reached 78 °C. A separate 10-second check after reinstalling this package averaged 2.57 GHz and peaked at 77 °C. These short tests on one laptop do not establish sustained performance. Cold boot and battery operation remain unverified for this version.
+
+Upgrades from 0.1.0.2 and 0.1.0.3 save the old package under `%ProgramFiles%\SarienCpuBackup-*`. Keep that folder for rollback.
 
 ## Build and test
 
 From the [source repository](https://github.com/difome/SarienDell-5400/tree/main/cpu), run `./cpu/build.ps1` at the repository root with PowerShell 7, MSVC 2022 x64 tools, Python 3.11+ and uv. The build runs offline tests, compiles the driver and checks the unsigned `build/cpu/SarienCpu.sys`. It does not install the result.
 
-The optional source test `python cpu/validate.py results.jsonl` exercises one thread, two cores, two sibling threads and all eight logical processors on AC power with the adaptive driver installed. Use an elevated prompt. The test records driver telemetry and stops on a reading at or above 80 C.
+For the three-run compression test, use `python cpu/bench.py results.jsonl` on AC with a new output filename. The optional source test `python cpu/validate.py results.jsonl` exercises one thread, two cores, two sibling threads and all eight logical processors on AC power with the adaptive driver installed. Use an elevated prompt. The test records driver telemetry and stops on a reading at or above 80 C.
 
 ## Verify and roll back
 

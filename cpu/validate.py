@@ -57,4 +57,4 @@ for a,b,cores in [(0,4,[0]),(7,11,[0,2]),(14,17,[0,1]),(18,20,[0]),(20,29,list(r
     assert len(phase)>5
     clocks=[r[i+27] for r in phase for i in cores]
     print(a,b,len(phase),'limit',max(r[2] for r in phase),'mean',sum(clocks)//len(clocks),'peak',max(clocks),'max C',max(r[17] for r in phase))
-    if a==20:assert all(r[2]<=22 for r in phase)
+    if a==20:assert all(r[2]<=30 for r in phase)

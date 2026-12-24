@@ -17,7 +17,7 @@ def archive(name, paths):
         for dest, src in sorted(paths.items()):
             data = (ROOT / src).read_bytes()
             if src == "SOURCES.md":
-                base = b"https://github.com/difome/SarienDell-5400/blob/setup-v1.4.1/"
+                base = b"https://github.com/difome/SarienDell-5400/blob/setup-v1.4.2/"
                 data = re.sub(rb"\]\(([\w./-]+\.(?:h|c|py|inf))\)",
                               lambda m: b"](" + base + m[1] + b")", data)
             if src.endswith((".md", ".py", ".json")):
@@ -64,7 +64,7 @@ all_files.update({p: p for p in keyboard.values()})
 for p in launch + ["Stress.cmd", "Stress.ps1", "check.py"]:
     all_files["cpu/" + p] = "cpu/" + p
 for file in ("SarienCpu.inf", "SarienCpu.sys", "sariencpu.cat"):
-    path = "cpu/release/0.1.0.3-x64/" + file
+    path = "cpu/release/0.1.0.6-x64/" + file
     digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest().upper()
     if digest not in (ROOT / "cpu/install.ps1").read_text():
         raise ValueError(path)

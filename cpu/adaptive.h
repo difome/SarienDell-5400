@@ -16,13 +16,22 @@ static unsigned adaptive_limit(Adaptive *a, const unsigned busy[8],
         if(pair>peak)peak=pair;
         total+=pair;
     }
-    if(temp>=75 || (reasons&0xfc3))a->warm=8;
+    unsigned multi=ceiling==22 && active>=3 && peak>=60;
+    if(temp>=(multi?78u:75u) || (reasons&0xfc3))a->warm=8;
     if(a->warm && temp<=69)a->warm--;
     if(ceiling<22 || a->warm || !active || active>2 || threads>2 ||
        total>255 || peak<60 || temp>=74){
-        a->limit=ceiling;
+        /* The caller supplies level 22 only on unrestricted AC. Keep
+           the existing fallback on warm silicon and any power limit. */
+        unsigned sustained=ceiling;
+        if(multi && !a->warm && temp<78){
+            /* Step down before the 78 C fallback. Re-enter at 70 C
+               to avoid alternating between 25 and 30 near 74 C. */
+            sustained=(temp<=70 || (temp<74 && a->limit==30)) ? 30 : 25;
+        }
+        a->limit=sustained;
         a->previous=a->votes=0;
-        return ceiling;
+        return sustained;
     }
     if(a->previous!=active){if(active==2)a->limit=22;a->previous=active; a->votes=0;}
     if(a->votes<2)a->votes++;

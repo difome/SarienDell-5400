@@ -2,11 +2,11 @@
 param([switch]$CheckOnly)
 $ErrorActionPreference='Stop'
 $name='SarienCpu'
-$source=Join-Path $PSScriptRoot 'release\0.1.0.3-x64'
+$source=Join-Path $PSScriptRoot 'release\0.1.0.6-x64'
 $hashes=@{
-    sys='11237FF30CCACA5D9B5267C1ACD39D35D7D32334E36F7B63E52BCA6B96E46F74'
-    inf='CAFAA1A3FB61ED3E49F1223CBB1D815E94D6693E3B160D1AAB10956F420356D2'
-    cat='1E4667F264BB602DBFD498FD86F57F6FEBEFF305E930E2F9AE8D81E511D734A9'
+    sys='89D074F5BDF3542BF60529DD52B42E13474690B430314B15186CBD6359DCC950'
+    inf='D9ABD23FF168DBD8E3419F8CA198ED1FA4E646E10E7D1CBAB3AB55C3A156E232'
+    cat='CE04331CBF8A783879239CEAC6BD110030812231F528BF92A009A55506A98AD2'
 }
 $pc=Get-CimInstance Win32_ComputerSystem
 $cpu=Get-CimInstance Win32_Processor
@@ -23,28 +23,31 @@ if ((Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control' SystemStartO
 foreach($ext in $hashes.Keys) {
     if ((Get-FileHash -LiteralPath "$source\$name.$ext").Hash -ne $hashes[$ext]) {throw "Unexpected $ext file"}
 }
+$cert=(Get-AuthenticodeSignature -LiteralPath "$source\$name.sys").SignerCertificate
+if(!$cert -or $cert.Thumbprint -ne '7392CF5658DEF26D8E1700B910FF886FB882D985' -or
+    (Get-AuthenticodeSignature -LiteralPath "$source\$name.cat").SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
+    throw 'Unexpected package signer'
+}
 $drv=Get-CimInstance Win32_SystemDriver -Filter "Name='SarienCpu'"
 if($drv){
     $existing=Join-Path (Split-Path $drv.PathName) 'SarienCpu.inf'
     $installed=(Get-FileHash -LiteralPath $existing).Hash
     if($installed -eq '2940CCB849E09AB71F702767502323194B10BE0FB311AEFE22094B2E639229B9'){
         Write-Host 'Upgrading SarienCpu 0.1.0.2'
+    } elseif($installed -eq 'CAFAA1A3FB61ED3E49F1223CBB1D815E94D6693E3B160D1AAB10956F420356D2'){
+        Write-Host 'Upgrading SarienCpu 0.1.0.3'
     } elseif($installed -ne $hashes.inf){
         throw 'A different SarienCpu package is installed. Review the rollback instructions before changing it.'
     }
     if($installed -eq $hashes.inf){
-        Write-Host "SarienCpu 0.1.0.3 already installed. State $($drv.State), startup $($drv.StartMode)."
+        Write-Host "SarienCpu 0.1.0.6 already installed. State $($drv.State), startup $($drv.StartMode)."
         return
     }
 }
-$cert=(Get-AuthenticodeSignature -LiteralPath "$source\$name.sys").SignerCertificate
-if(!$cert -or $cert.Thumbprint -ne 'A70C3C35A7BA3CEBD036321E996767583175372B' -or
-    (Get-AuthenticodeSignature -LiteralPath "$source\$name.cat").SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
-    throw 'Unexpected package signer'
-}
 $fresh=$cert.NotAfter -le (Get-Date) -or $cert.NotBefore -gt (Get-Date)
-Write-Host "SarienCpu 0.1.0.3. Automatic startup. HWP remains enabled until hardware reset. Local signing required: $fresh"
+Write-Host "SarienCpu 0.1.0.6. Automatic startup. HWP remains enabled until hardware reset. Local signing required: $fresh"
 if($CheckOnly){return}
+Write-Warning 'Windows may briefly disconnect the touchpad and other devices during installation. Save your work and keep a USB mouse available.'
 if(!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
     $result=Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "'+$PSCommandPath+'"') -Verb RunAs -Wait -PassThru
     if($result.ExitCode){throw 'CPU installation failed'}
