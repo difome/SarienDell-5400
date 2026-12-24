@@ -43,6 +43,9 @@ def publish(tag, notes):
     old = {t: sha for t, sha in before.items() if re.fullmatch(r"setup-v\d+\.\d+\.\d+", t)}
     if any(version(t) >= target for t in old):
         raise RuntimeError("Choose a newer release version")
+    releases = json.loads(run("gh", "api", "--paginate", "--slurp", f"repos/{REPO}/releases"))
+    previous = {r["tag_name"]: r["id"] for page in releases for r in page
+                if r["tag_name"] in old and not r["draft"] and not r["prerelease"]}
     archive = ROOT / "build/dist" / ASSET
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     if old:
@@ -72,6 +75,17 @@ def publish(tag, notes):
         leases = [f"--force-with-lease=refs/tags/{t}:{sha}" for t, sha in old.items()]
         run("git", "push", "--atomic", *leases, "origin", *[":refs/tags/" + t for t in old])
         print("Retired", ", ".join(old))
+        # Releases can remain publicly accessible even after their tag is gone.
+        for name, release_id in previous.items():
+            endpoint = f"repos/{REPO}/releases/{release_id}"
+            item = json.loads(run("gh", "api", endpoint))
+            if item["tag_name"] != name or name in tags():
+                raise RuntimeError(f"Release changed during publication: {name}")
+            if not item["draft"]:
+                saved = json.loads(run("gh", "api", "--method", "PATCH", endpoint, "-F", "draft=true"))
+                if not saved["draft"]:
+                    raise RuntimeError(f"Could not archive {name}")
+                print("Saved as draft", name)
 
 
 if __name__ == "__main__":
