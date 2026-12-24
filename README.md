@@ -18,7 +18,7 @@ Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Del
 
 ### Changes in 1.4.1
 
-Two drivers now recover from specific startup failures using the Sarien embedded controller (EC). SarienPack selects battery 1 when firmware reports a single battery with all-zero telemetry. SarienElan disables PS/2 mouse emulation if I²C probing and wake both fail with device data errors. These operations write fixed values through ACPI. They restored readings and input on one laptop. Reboot recovery and battery-only operation still need validation.
+Two drivers now recover from specific startup failures using the Sarien embedded controller (EC). SarienPack selects battery 1 when firmware reports a single battery with all-zero telemetry. SarienElan disables PS/2 mouse emulation if IÂ²C probing and wake both fail with device data errors. These operations write fixed values through ACPI. They restored readings and input on one laptop. Reboot recovery and battery-only operation still need validation.
 
 ### First installation on clean Windows
 
