@@ -1,7 +1,7 @@
 #pragma once
 #include "hwp.h"
 typedef struct {
-    unsigned int warm, votes, previous, limit;
+    unsigned int warm, votes, previous, limit, mild, clear;
 } Adaptive;
 
 /* Only for the verified 0x03/0x0c/0x30/0xc0 sibling layout. */
@@ -17,18 +17,47 @@ static unsigned adaptive_limit(Adaptive *a, const unsigned busy[8],
         total+=pair;
     }
     unsigned multi=ceiling==22 && active>=3 && peak>=60;
-    if(temp>=(multi?78u:75u) || (reasons&0xfc3))a->warm=8;
-    if(a->warm && temp<=69)a->warm--;
+    /* Keep the long hardware cooldown separate. For software-only
+       events count cooler samples without discarding progress on noise. */
+    if(temp>=80 || (reasons&0xfc3)){
+        if(a->warm<8)a->warm=8;
+        a->mild=0;
+    }else if(temp>=(multi?78u:75u)){
+        if(!a->warm)a->mild=1;
+        if(a->warm<8)a->warm=8;
+    }else if(a->warm){
+        if(temp<=69 || (a->mild && temp<=(multi?76u:74u)))a->warm--;
+    }
+    /* A hard event still blocks full boost until the normal cooldown.
+       Permit only level 24 after 64 consecutive cool, flag-free samples. */
+    if(a->warm && !a->mild && temp<=76 && !reasons){
+        if(a->clear<64)a->clear++;
+    }else a->clear=0;
+    /* A short UI burst can migrate between siblings before the next tick.
+       Only lower the entry threshold for cool, light AC workloads. */
+    unsigned burst=ceiling==22 && active && active<=2 && threads<=2 &&
+                   total<=220 && peak>=40 && temp<68;
     if(ceiling<22 || a->warm || !active || active>2 || threads>2 ||
-       total>255 || peak<60 || temp>=74){
+       total>255 || (peak<60 && !burst) || temp>=74){
         /* The caller supplies level 22 only on unrestricted AC. Keep
            the existing fallback on warm silicon and any power limit. */
         unsigned sustained=ceiling;
         if(multi && !a->warm && temp<78){
-            /* Step down before the 78 C fallback. Re-enter at 70 C
-               to avoid alternating between 25 and 30 near 74 C. */
-            sustained=(temp<=70 || (temp<74 && a->limit==30)) ? 30 : 25;
+            /* Keep the existing multi-core maximum and ease off before
+               the 78 C cooldown. Avoid a jump from 25 to 30 at 71 C. */
+            if(temp<=70)sustained=30;
+            else if(temp<=72)sustained=28;
+            else if(temp<=74)sustained=26;
+            else if(temp<=76)sustained=25;
+            else sustained=23;
         }
+        /* Recover one step at a time when cooling under sustained load.
+           Keep an active core responsive even if threads migrate. */
+        if(ceiling==22 && a->mild && a->warm && a->warm<=4 &&
+           active && peak>=60 && temp<=74)sustained=24;
+        if(ceiling==22 && a->clear==64 && active && peak>=60 && temp<=74)sustained=24;
+        if(ceiling==22 && !a->warm && !multi && active && peak>=60 &&
+           temp<75)sustained=temp<=72 ? 26 : 24;
         a->limit=sustained;
         a->previous=a->votes=0;
         return sustained;
@@ -36,6 +65,10 @@ static unsigned adaptive_limit(Adaptive *a, const unsigned busy[8],
     if(a->previous!=active){if(active==2)a->limit=22;a->previous=active; a->votes=0;}
     if(a->votes<2)a->votes++;
     unsigned top=active==1?39:38;
+    if(a->votes<2 && burst){
+        a->limit=30;
+        return 30;
+    }
     if(a->votes<2)top=26;
     if(temp>=71 && top>27)top=27;
     else if(temp>=68 && top>30)top=30;
@@ -64,7 +97,8 @@ static unsigned sample_ms(const unsigned busy[8],U64 source,U64 limit,
         sum+=pair;
     }
     if(peak>=35 || sum>=100)return 25;
-    if(peak>=25 || sum>=70)return 50;
+    if(peak>=20 || sum>=70)return 25;
+    if(peak>=10 || sum>=40)return 50;
     return 100;
 }
 

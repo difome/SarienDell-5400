@@ -6,7 +6,7 @@ Test-signed build **0.1.0.7** restored Precision mode and decoded input on the t
 
 Extract the full ZIP and open the `touchpad` folder. Run `Install.cmd` there. Use `./install.ps1 -CheckOnly` to inspect without installing. Keep Test Mode enabled.
 
-[Download the complete setup ZIP](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.2/SarienDell-5400-Setup-x64.zip). Tested on Windows 10 x64 build 19044. **Windows Test Mode required.**
+[Download the complete setup ZIP](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.3/SarienDell-5400-Setup-x64.zip). Tested on Windows 10 x64 build 19044. **Windows Test Mode required.**
 
 Run `./build.ps1` here with PowerShell 7, Python 3.11+, uv and VS 2022 C++ x64 tools. Tests run automatically. Unsigned output goes to `build/touchpad/unsigned` at the repository root.
 

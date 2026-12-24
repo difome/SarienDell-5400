@@ -1,6 +1,6 @@
 # SarienCpu
 
-**0.1.0.6** uses 25, 50 or 100 ms sampling on AC. Concentrated load, active boost or thermal pressure selects 25 ms. Power changes still signal the worker. Battery sampling stays at 200 ms.
+**0.1.0.9** uses 25, 50 or 100 ms sampling on AC. Concentrated load, active boost or thermal pressure selects 25 ms. Power changes still signal the worker. Battery sampling stays at 200 ms.
 
 Adaptive Intel Speed Shift driver for the Dell Latitude 5400 Chromebook (Sarien), i5-8265U, BIOS Google_Sarien.12200.222.0 and Windows 10 x64 build 19044. Tested on one laptop without a hypervisor.
 
@@ -14,23 +14,33 @@ Included in full setup. Standalone installation uses the same hardware checks. U
 
 **HWP remains enabled until a hardware reset.** The driver requests automatic startup. It does not change firmware, package power limits or thermal protection. A full shutdown and power-on may be needed to return to the firmware defaults.
 
-## Adaptive policy 0.1.0.6
+## Adaptive policy 0.1.0.9
 
 The driver measures load across eight logical processors and groups them by physical core. On unrestricted AC power, the upper request is level 39 for one busy core and 38 for two. With three or four busy cores, the driver uses the following limits. Intel Speed Shift chooses the actual frequency.
 
 | Multi-core conditions | Upper request |
 | --- | --- |
-| Cool start at 70 °C or below | 30 (about 3.0 GHz) |
-| 71–73 °C | Keep 30 if already at 30, otherwise 25 |
-| 74–77 °C | 25 (about 2.5 GHz) |
-| 78 °C or above, or selected power limits | 22 (about 2.2 GHz) |
-| 80 °C or above, invalid thermal data or critical flags | 16 (about 1.6 GHz) |
+| Up to 70 °C | 30 (about 3.0 GHz) |
+| 71–72 °C | 28 |
+| 73–74 °C | 26 |
+| 75–76 °C | 25 |
+| 77 °C | 23 |
+| 78–79 °C or selected power limits | 22 |
+| 80 °C or above, invalid thermal data or critical flags | 16 |
 
-After a thermal fallback, the driver waits for several readings at or below 69 °C before allowing boost again. Battery policy is unchanged.
+The table assumes sustained multi-core load outside cooldown. For short bursts on one or two cores below 68 °C, the driver can request level 30 on the first qualifying sample.
 
-Three 10-second zlib runs on AC averaged 2.49 GHz across eight threads after the first half-second of each run. Peak temperature reached 78 °C. A separate 10-second check after reinstalling this package averaged 2.57 GHz and peaked at 77 °C. These short tests on one laptop do not establish sustained performance. Cold boot and battery operation remain unverified for this version.
+### Recovery after heating up
 
-Upgrades from 0.1.0.2 and 0.1.0.3 save the old package under `%ProgramFiles%\SarienCpuBackup-*`. Keep that folder for rollback.
+After an ordinary temperature limit, cooler readings count toward recovery even when the temperature fluctuates around 72 °C. Under load the driver can request level 24 partway through recovery.
+
+After a critical event, full boost still requires readings at or below 69 °C. A limited return to level 24 is possible after 64 consecutive readings at or below 76 °C with no flags, provided the current temperature is at most 74 °C. The driver still caps the request at level 16 at 80 °C.
+
+### Checks on one laptop
+
+Two [Speedometer 3.1](https://browserbench.org/Speedometer3.1/) runs in Microsoft Edge on AC scored 10.6 and 10.0. Both peaked at 79 °C. During the first minute, the driver requested level 22 in about 7% and 12% of samples. Background load varied between runs. These measurements do not establish a percentage gain over setup 1.4.2. Cold boot and battery operation remain unverified for this version.
+
+Upgrades from 0.1.0.2, 0.1.0.3 and 0.1.0.6 save the old package under `%ProgramFiles%\SarienCpuBackup-*`. Keep that folder for rollback.
 
 ## Build and test
 

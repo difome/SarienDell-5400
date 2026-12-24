@@ -1,6 +1,6 @@
 # Dell Latitude 5400 Chromebook (Sarien)
 
-![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.4.2](https://img.shields.io/badge/Release-1.4.2-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.4.2)
+![Windows 10](https://img.shields.io/badge/Windows-10-0078D4) ![Architecture x64](https://img.shields.io/badge/Architecture-x64-475569) ![Test Mode required](https://img.shields.io/badge/Test_Mode-required-B45309) [![Release 1.4.3](https://img.shields.io/badge/Release-1.4.3-15803D)](https://github.com/difome/SarienDell-5400/releases/tag/setup-v1.4.3)
 
 > [!IMPORTANT]
 > **The custom Sarien drivers only work with Windows Test Mode enabled.** Keep it on after installation. The Intel packages use their own vendor signatures.
@@ -14,13 +14,13 @@ The [Chromium device list](https://new.chromium.org/chromium-os/developer-librar
 
 Press **Win + R**, enter `msinfo32` and check **System Summary**. Look for **Dell Inc.** as System Manufacturer, **Sarien** as System Model and **Google_Sarien.12200.222.0** in BIOS Version/Date. Use Windows 10 x64 build **19044**. Full setup targets the **i5-8265U** with 4 cores and 8 threads, without a hypervisor.
 
-## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.2/SarienDell-5400-Setup-x64.zip)
+## [Download Windows 10 x64 setup](https://github.com/difome/SarienDell-5400/releases/download/setup-v1.4.3/SarienDell-5400-Setup-x64.zip)
 
-### Changes in 1.4.2
+### Changes in 1.4.3
 
-**SarienCpu 0.1.0.6** allows up to 3.0 GHz on AC when three or four cores are busy and the processor is cool. It steps down to 2.5 GHz as it warms up. In three short eight-thread compression tests on one laptop, the average clock was 2.49 GHz and the highest temperature was 78 °C. Actual clocks depend on cooling, load and power limits. Battery settings are unchanged.
+**SarienCpu 0.1.0.9** responds sooner to short bursts of work on AC power. As the CPU cools, the driver can raise the performance limit in stages instead of staying at 2.2 GHz until the processor reaches 69 °C. The 80 °C fallback and battery policy remain in place. See the [CPU guide](cpu/README.md) for thresholds and test results.
 
-Full setup upgrades SarienCpu 0.1.0.2 and 0.1.0.3. To update just the CPU driver, extract the whole ZIP and run `cpu/Install.cmd`. Windows may briefly disconnect the touchpad during installation. Save your work and keep a USB mouse available.
+Full setup upgrades SarienCpu 0.1.0.2, 0.1.0.3 and 0.1.0.6. To update just the CPU driver, extract the whole ZIP and run `cpu/Install.cmd`. Windows may briefly disconnect the touchpad during installation. Save your work and keep a USB mouse available.
 
 ### Touchpad and battery recovery included since 1.4.1
 
@@ -55,7 +55,7 @@ To leave Test Mode, first replace or remove the test-signed drivers and verify t
 
 | Driver | Version | Verified on this laptop |
 | --- | --- | --- |
-| [Adaptive CPU policy](cpu/) | 0.1.0.6 | Eight threads on AC, 2.49 GHz average across three 10-second runs |
+| [Adaptive CPU policy](cpu/) | 0.1.0.9 | Edge Speedometer 3.1 on AC, scores of 10.6 and 10.0 with a peak of 79 °C |
 | [Keyboard](keyboard/) | 22.0.0.3 | Typing, key release and both F5 modes |
 | [Precision Touchpad](touchpad/) | 0.1.0.7 | Precision mode, interrupts and decoded input |
 | [Battery](battery/) | 0.3.0.9 | Charge level and voltage on AC |

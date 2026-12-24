@@ -1,0 +1,40 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=System
+ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+DriverVer=12/24/2026,0.1.0.9
+CatalogFile=SarienCpu.cat
+PnpLockdown=1
+
+[DefaultInstall.NTamd64]
+CopyFiles=CpuFiles
+
+[DefaultInstall.NTamd64.Services]
+AddService=SarienCpu,0,CpuService
+
+[CpuService]
+DisplayName=%Title%
+Description=%Description%
+ServiceType=1
+StartType=2
+ErrorControl=1
+ServiceBinary=%13%\SarienCpu.sys
+
+[DestinationDirs]
+CpuFiles=13
+
+[CpuFiles]
+SarienCpu.sys
+
+[SourceDisksNames]
+1=%Title%,,,
+
+[SourceDisksFiles]
+SarienCpu.sys=1
+
+[Strings]
+Provider="Sarien"
+Title="Sarien CPU Power Policy"
+Description="Intel Speed Shift policy for Dell Latitude 5400 Chromebook (Sarien)"
+
